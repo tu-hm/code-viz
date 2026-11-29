@@ -10,6 +10,14 @@ The demo is a real run against `make dev`: the C++ and Python starter programs, 
 |---|---|
 | ![C++ binary search at step 23](docs/assets/demo/cpp-binary-search.png) | ![Python heap with aliasing at step 9](docs/assets/demo/python-heap.png) |
 
+### Graphs
+
+An adjacency list can be drawn as a graph. Below, a BFS over 9 nodes and 11 edges: the edges arrive as the input is read, then each node gets its `dist` as the queue reaches it. The layout stays fixed from step to step, and the current node `u` and the edge being checked are marked. Played at 2.4× speed. [MP4 version](docs/assets/demo/demo-graph.mp4).
+
+![Demo: BFS on a 9-node graph, with adj drawn as a graph and dist shown on each node](docs/assets/demo/demo-graph.gif)
+
+![BFS at step 130: node 6 is current, edge 6–8 is being checked](docs/assets/demo/cpp-bfs-graph.png)
+
 ## How it works
 
 1. The browser sends the program to the API.
