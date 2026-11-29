@@ -4,7 +4,7 @@ The Go module for `vizd` (API and worker) and `vizctl`. Run every command below 
 
 ## Prerequisites
 
-- **Go 1.27.3.** Any recent Go downloads it for you from `go.mod`, unless your Go package sets `GOTOOLCHAIN=local` (Fedora does). Fix that with `go env -w GOTOOLCHAIN=auto`.
+- **Go 1.27.4.** Any recent Go downloads it for you from `go.mod`, unless your Go package sets `GOTOOLCHAIN=local` (Fedora does). Fix that with `go env -w GOTOOLCHAIN=auto`.
 - **Docker with the Compose v2 plugin.** Check with `docker compose version`.
   - macOS: Docker Desktop or OrbStack.
   - Linux: Docker Engine and the `docker-compose-plugin` package. Add yourself to the `docker` group with `sudo usermod -aG docker $USER`, then log out and back in.
