@@ -2,6 +2,14 @@
 
 Paste a Python or C++ program, run it once, and step through it in the browser: the call stack, the heap, pointers and big arrays at every line. Built for competitive-programming students.
 
+![Demo: a C++ binary search, then Python list aliasing, traced and stepped through](docs/assets/demo/demo.gif)
+
+The demo is a real run against `make dev`: the C++ and Python starter programs, each traced once in the sandbox and replayed in the browser. [MP4 version](docs/assets/demo/demo.mp4).
+
+| C++: the vector with `l`, `mid` and `r` marked on it | Python: `a` and `b` point at the same list, `c` is a copy |
+|---|---|
+| ![C++ binary search at step 23](docs/assets/demo/cpp-binary-search.png) | ![Python heap with aliasing at step 9](docs/assets/demo/python-heap.png) |
+
 ## How it works
 
 1. The browser sends the program to the API.
