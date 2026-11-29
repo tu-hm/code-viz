@@ -4,7 +4,6 @@ import signal
 import sys
 import traceback
 
-# gdb -x doesn't put the script's directory on sys.path
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
@@ -39,7 +38,6 @@ def trace():
     for cmd in ("set pagination off", "set confirm off", "set suppress-cli-notifications on",
                 "set print inferior-events off", "set print thread-events off", "set startup-with-shell off",
                 "set disable-randomization on", "set backtrace past-main on",
-                # breakpoints stay in memory between stops: 700 of them, 1.8 s => 0.5 s per 1,000 steps
                 "set breakpoint always-inserted on"):
         run(cmd)
 
@@ -53,7 +51,6 @@ def trace():
     lines = line_stops(gdb.current_progspace().filename)
     body = function_block(int(main.value().address))
     entry = min(pc for pc in lines if body.start <= pc < body.end)
-    # breakpoints only once main runs, or a start line: until then the program runs untraced and fast
     starts = [pc for pc, (line, _) in lines.items() if line in start_lines] if start_lines else [entry]
     breaks = [gdb.Breakpoint("*%#x" % pc, internal=True) for pc in starts]
     open_stdin()
@@ -79,7 +76,6 @@ def trace():
             send_step(crashed(failed(checks[pc], frame, calls, globals_), calls, globals_, last))
             return untraced(breaks, calls, lines)
         if last is None:
-            # loads before the first step (global constructors, or the run up to a start line) aren't any step's
             gdb.selected_inferior().write_memory(loads_at[0], bytes(8))
             for bp in breaks:
                 bp.delete()
@@ -115,7 +111,6 @@ def finished(stop, lines):
         msg = {"type": "exit", "kind": "normal", "code": stop.exit_code, "signal": None, "message": None}
         return msg | line_hits(gdb.current_progspace().filename, lines)
     killed = signal.Signals(int(gdb.convenience_variable("_exitsignal")))
-    # SIGKILL comes from outside (oom killer): die the same way so the core applies its limits (§11)
     if killed == signal.SIGKILL:
         os.kill(os.getpid(), signal.SIGKILL)
     return {"type": "exit", "kind": "signal", "code": None, "signal": killed.name, "message": None}

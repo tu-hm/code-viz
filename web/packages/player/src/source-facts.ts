@@ -1,6 +1,5 @@
 import type { Node } from 'web-tree-sitter'
 
-// name null => a constant; whole index null => not identifier ± constant, so never evaluated (§19.4.1)
 export type Index = { name: string | null; offset: number }
 export type Mode = 'r' | 'w' | 'rw'
 export type Subscript = { array: string; indices: (Index | null)[]; mode: Mode }
@@ -14,9 +13,7 @@ export type LineFacts = {
   scanf: string[]
   getline: boolean
   header: (typeof headers)[number] | null
-  // a loop header's whole statement, header line to the end of its body
   loop: [number, number] | null
-  // a range loop over one subscript: for (int v : adj[u]), for v in adj[u]
   iterates: { variable: string; array: string; index: Index | null } | null
   branch: { body: [number, number]; otherwise: [number, number] | null } | null
 }

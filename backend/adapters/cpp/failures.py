@@ -9,9 +9,7 @@ from heap import heap_object, new_snap
 from values import UNREADABLE, address, c_string, row, type_name
 
 CHECKS = ("^__ubsan_handle_", "^__gnu_debug::_Error_formatter::_M_error", "^std::__glibcxx_assert_fail")
-# vptr checks call it on every cache miss; it reports only when the dynamic type is wrong
 VPTR_CHECK = "__ubsan_handle_dynamic_type_cache_miss"
-# check functions have no debug info: arguments by calling convention
 ARGS = {"aarch64": ("x0", "x1", "x2", "x3"), "i386:x86-64": ("rdi", "rsi", "rdx", "rcx")}
 OVERFLOWS = {"add_overflow": "+", "sub_overflow": "-", "mul_overflow": "*", "negate_overflow": "-", "divrem_overflow": "/"}
 SUBSCRIPT = "attempt to subscript container with out-of-bounds index %2;, but container only holds %3; elements"
@@ -21,7 +19,7 @@ SUBSCRIPT_ASSERTION = re.compile(r"(\w+) <=? (?:this->)?size\(\)$")
 PLACEHOLDER = re.compile(r"%(\d+)(?:\.(\w+))?;")
 STATES = {"__singular": "singular", "__begin": "dereferenceable (start-of-sequence)", "__middle": "dereferenceable",
           "__end": "past-the-end", "__before_begin": "before-begin", "__singular_value_init": "singular (value-initialized)"}
-STACK_SLACK = 64 << 10  # a fault this close to sp is the stack running out
+STACK_SLACK = 64 << 10
 
 
 def check_functions():
@@ -51,7 +49,6 @@ def crashed(error, calls, globals_, last):
     while calls and not calls[-1]["frame"].is_valid():
         calls.pop()
     if not calls:
-        # no frame left to read (a smashed return address): the last step's state
         error["line"] = last["line"]
         return step("exception", last["line"], last["line"], last["stack"], last["heap"], error)
     line = calls[-1]["frame"].find_sal().line
@@ -74,7 +71,6 @@ def sanitizer(name, args):
     error = {"type": "UBSan", "message": check.replace("_", " ")}
     if check != "out_of_bounds" and check not in OVERFLOWS:
         return error
-    # args[0] points at {file, line, column, type descriptors}
     types = gdb.selected_inferior().read_memory(args[0] + 16, 16 if check == "out_of_bounds" else 8)
     if check == "out_of_bounds":
         array, index_type = (descriptor(at) for at in struct.unpack("=2Q", types))
@@ -103,14 +99,12 @@ def sanitizer(name, args):
 
 
 def descriptor(at):
-    # {kind: u16, info: u16, name}; an integer's info is log2(bits) << 1 | signed
     info = struct.unpack("=2H", gdb.selected_inferior().read_memory(at, 4))[1]
     return info, c_string(at + 4)["v"].strip("'")
 
 
 def ubsan_value(info, handle):
     width = 1 << (info >> 1)
-    # the value itself when it fits a pointer, else a pointer to it
     if width > 64:
         handle = int.from_bytes(gdb.selected_inferior().read_memory(handle, width // 8), "little")
     value = handle & ((1 << width) - 1)
@@ -129,7 +123,6 @@ def assertion(condition, called, user, globals_):
         return error
     container = called.read_var("this").dereference()
     n = int(called.read_var(index.group(1)))
-    # size_t index: v[i - 1] at i = 0 reads as -1, as the program wrote it
     if n >= 1 << 63:
         n -= 1 << 64
     return dict(error, kind="index_out_of_range", values=subscripted(container, n, length(container), user, globals_))
@@ -150,7 +143,6 @@ def debug_check(at, called, user, globals_):
                                                                    globals_))
     if text != DEREFERENCE or not str(variant(params[0])["_M_state"]).endswith("::__end"):
         return error
-    # *s.begin() on an empty set: past the end of a container with nothing in it
     sequence = called.read_var("this").dereference().type.strip_typedefs().template_argument(1)
     container = gdb.Value(int(variant(params[0])["_M_sequence"])).cast(sequence.pointer()).dereference()
     if length(container):
@@ -205,7 +197,6 @@ def named(container, frame, globals_):
                 value = value.referenced_value()
         except UNREADABLE:
             continue
-        # a struct and its first member share an address
         if (address(value), str(value.type.strip_typedefs().unqualified())) == want:
             return {"name": sym.name}
     return {}

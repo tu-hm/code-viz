@@ -8,7 +8,6 @@ export function targetText({ name, indices }: Target) {
   return `${name}${indices.map((i) => `[${i}]`).join('')}`
 }
 
-// before: the last value it had, null for its first one
 export type Change = { step: number; before: Value | null; value: Value }
 
 export type Jump =
@@ -69,7 +68,6 @@ function resolve(stack: string[], base: Base, target: Target) {
   return value
 }
 
-// refs only: a ptr's value is its address, not what it points at
 export function reach(value: Value, heap: Map<string, HeapObject>) {
   const objects = new Map<string, HeapObject>()
   const pending = [value]
@@ -109,7 +107,7 @@ function findChange(steps: Step[], start: Base, from: number, target: Target) {
   return null
 }
 
-const historyBatch = 256 // synthetic-5000: up to 15 ms a walk => ~0.8 ms between step requests
+const historyBatch = 256
 
 export async function changeHistory(steps: Step[], target: Target) {
   const walk: Base = { frames: new Map(), heap: new Map() }
@@ -199,7 +197,6 @@ export function findStep(steps: Step[], base: (k: number) => Base, from: number,
   }
 }
 
-// steps where the header just ran and the body runs next, in this run of the loop in this frame
 export function loopPasses(
   steps: Step[],
   at: number,

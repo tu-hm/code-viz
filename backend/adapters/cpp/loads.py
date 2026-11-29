@@ -4,8 +4,8 @@ import struct
 
 import gdb
 
-MAX_LOADS = 4096  # = viz_reads' size in reads.cpp; more loads since the last step => no reads
-loads_at = []  # addresses of reads.o's viz_reads_count and viz_reads
+MAX_LOADS = 4096
+loads_at = []
 
 
 def recorded_loads():
@@ -25,7 +25,6 @@ def reads(loads, heap):
     out = {}
     for addr in loads:
         inner = None
-        # buffers nest (a struct's array inside a vector's): the innermost one names the cell
         i = bisect.bisect_right(starts, addr) - 1
         while i >= 0 and reach[i] > addr:
             lo, hi, _, _ = buffers[i]

@@ -1,6 +1,6 @@
 # Docs
 
-How the code is built and how to work on it. What the product does, and why, is in the [spec](../plans/code-visualizer-spec_2.md). What to build next is in the [tasks](../plans/tasks/). Spike reports, the evidence behind decisions, are in [plans/spikes/](../plans/spikes/).
+How the code is built and how to work on it. The `§` and `D` numbers refer to the product spec, which now lives only in git history (`git log -- plans/`).
 
 ```text
 docs/
@@ -16,7 +16,7 @@ docs/
 
 | Doc | Kind | For |
 |---|---|---|
-| [Overview](backend/architecture/overview.md) | Architecture | Binaries, packages and their status, one visualization end to end |
+| [Overview](backend/architecture/overview.md) | Architecture | Binaries, packages, one visualization end to end, the worker and the API |
 | [Sandbox](backend/architecture/sandbox.md) | Architecture | The `Sandbox` port, `viz-shim` and its frames, nsjail, the Docker dev sandbox |
 | [Tracing](backend/architecture/tracing.md) | Architecture | Manifest to trace: the Python and C++ tracers, the C++ build and its diagnostics, the wire contract, `tracecore`, `vizctl` |
 | [Adding or changing a language adapter](backend/guides/language-adapter.md) | Guide | Manifest, runner image requirements, the C++ runner image, tracer, fixtures, wire contract changes, the G2 hook switch |
@@ -45,4 +45,4 @@ The frontend's working rules are in [web/AGENTS.md](../web/AGENTS.md); running i
 - **Architecture:** a part of the system, how it works and why. It names the spec sections and decisions it builds on, and lists what isn't built yet.
 - **Guide:** one task, as steps a reader follows. It links to the architecture doc for the why, instead of repeating it.
 - **Convention:** a rule with an ID that review can cite, with BAD and GOOD examples.
-- **Spike report or decision:** `plans/spikes/`, and a row in spec §0.3 once a gate decides it.
+- **Decision:** an entry in [memory/](../memory/README.md).

@@ -9,7 +9,7 @@
   --cell-size: 32px;
   --pane-padding: 12px;
 
-  --duration-fade: 150ms; /* the only step animation (§19.10) */
+  --duration-fade: 150ms;
   --duration-control: 200ms;
 }
 

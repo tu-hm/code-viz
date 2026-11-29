@@ -1,4 +1,3 @@
-// Package tracecore turns a tracer's wire stream (§10.1) into a stored trace (§9): stable ids, keyframes and deltas, the §11 limits, and chunks.
 package tracecore
 
 import (
@@ -13,7 +12,6 @@ import (
 	"github.com/tu-hm/code-viz/backend/internal/gen/wire"
 )
 
-// ErrMalformed marks tracer output that breaks the wire protocol. The job fails with internal_error (§7.8).
 var ErrMalformed = errors.New("malformed tracer output")
 
 var (
@@ -21,20 +19,18 @@ var (
 	errOutputLimit = errors.New("output limit")
 )
 
-// Limits are the §11 limits the core enforces outside the sandbox. The step limit is Options.MaxSteps.
 type Limits struct {
-	TraceBytes  int // uncompressed steps
-	OutputBytes int // stdout and stderr together
-	HeapObjects int // per step
-	Frames      int // innermost frames kept besides the global frame
+	TraceBytes  int
+	OutputBytes int
+	HeapObjects int
+	Frames      int
 	StringChars int
-	Items       int // per container
-	Cells       int // non-default cells per sparse sequence; more => window only (§19.9.1)
-	StepCells   int // non-default cells across one step message's sparse sequences
-	Reads       int // distinct cells read per step; more => the step's reads are dropped (§19.9.2)
+	Items       int
+	Cells       int
+	StepCells   int
+	Reads       int
 }
 
-// DefaultLimits are the §11 defaults (D16).
 var DefaultLimits = Limits{
 	TraceBytes:  20 << 20,
 	OutputBytes: 64 << 10,
@@ -47,43 +43,41 @@ var DefaultLimits = Limits{
 	Reads:       1000,
 }
 
-const maxLogBytes = 64 << 10 // adapter log messages kept per run
+const maxLogBytes = 64 << 10
 
 type Config struct {
-	ID      string
-	Source  trace.Source
-	Options trace.Options
-	Limits  Limits
-	// Validate checks one fd-3 line against wire.v1.schema.json. Its error must not quote the line (§7.8).
+	ID       string
+	Source   trace.Source
+	Options  trace.Options
+	Limits   Limits
 	Validate func(line []byte) error
 }
 
-// Recorder builds one run's trace from the streams Box.Run writes. It is not safe for concurrent use; Box.Run calls its writers from one goroutine.
 type Recorder struct {
 	cfg Config
 
-	partial []byte // fd-3 bytes after the last newline
+	partial []byte
 	lineNo  int
 	hello   *wire.Hello
 	exit    *wire.Exit
 	logs    []wire.Log
 	logSize int
 
-	frameIDs  map[string]string // wire frame id => fN
-	objectIDs map[string]string // native object id => oN
-	seqs      map[string]*seq   // native object id => sparse sequence in the last step message
+	frameIDs  map[string]string
+	objectIDs map[string]string
+	seqs      map[string]*seq
 	prev      snapshotJSON
 	steps     []trace.Step
-	stepCount atomic.Int64 // len(steps), for StepCount on other goroutines
+	stepCount atomic.Int64
 	size      int
 
-	stdout, stderr []byte // output since the last recorded step
+	stdout, stderr []byte
 	outputBytes    int
-	tail           []byte // output after the step limit
+	tail           []byte
 	tailStdout     int
 
 	truncation *trace.SummaryTruncation
-	stop       error // once set, every write returns it and the sandbox kills the box
+	stop       error
 }
 
 func NewRecorder(cfg Config) *Recorder {
@@ -95,16 +89,12 @@ func NewRecorder(cfg Config) *Recorder {
 	}
 }
 
-// Stdout takes the program's fd 1.
 func (r *Recorder) Stdout() io.Writer { return writer{r, 1} }
 
-// Stderr takes the program's fd 2.
 func (r *Recorder) Stderr() io.Writer { return writer{r, 2} }
 
-// Wire takes the tracer's fd 3 (NDJSON).
 func (r *Recorder) Wire() io.Writer { return writer{r, 3} }
 
-// StepCount returns how many steps are recorded so far. Unlike the rest of Recorder, it is safe to call while Box.Run writes.
 func (r *Recorder) StepCount() int { return int(r.stepCount.Load()) }
 
 type writer struct {
@@ -134,7 +124,7 @@ func (w writer) Write(p []byte) (int, error) {
 }
 
 func (r *Recorder) wire(p []byte) error {
-	maxLine := r.cfg.Limits.TraceBytes // a step bigger than the whole trace budget can't be recorded
+	maxLine := r.cfg.Limits.TraceBytes
 	for len(p) > 0 {
 		i := bytes.IndexByte(p, '\n')
 		if i < 0 {
@@ -247,7 +237,6 @@ func (r *Recorder) output(stream wire.OutStream, p []byte) error {
 	return nil
 }
 
-// truncate records why the trace stops. The first limit wins: a time limit during the untraced tail keeps step_limit.
 func (r *Recorder) truncate(reason trace.SummaryTruncationReason) {
 	if r.truncation != nil {
 		return

@@ -15,21 +15,17 @@ import type { CardView } from './state-layout.ts'
 export type Marker = { label: string; at: number; axis: number; outside: boolean }
 export type Range = { from: number; to: number; label: string; empty: boolean }
 
-// arrays: the int or bool arrays in scope at least as long as the graph, to colour and label nodes by
 export type GraphMarks = {
   step: number
-  // the variables that index the graph anywhere in the source: u in adj[u]
   indices: string[]
   current: { name: string; at: number } | null
   checking: { name: string; from: number; to: number } | null
   arrays: { name: string; id: string; object: HeapObject }[]
-  // the array nodes are coloured by until the student picks one
   colour: string | null
 }
 
 export type CardMarks = {
   graph: GraphMarks | null
-  // strings in scope as long as a matrix side, or one shorter (an empty-prefix row): §19.4.3 labels
   labels: { name: string; chars: string[] }[]
   indexed: boolean
   markers: Marker[]
@@ -52,7 +48,7 @@ export const noMarks: CardMarks = {
   narration: null,
 }
 
-const shownMarkers = 4 // §19.4.1
+const shownMarkers = 4
 const pairs = [
   ['l', 'r'],
   ['lo', 'hi'],
@@ -71,7 +67,6 @@ function intScope(values: Record<string, Value>): Scope {
   }
 }
 
-// once per step and per parse, not per card: synthetic-5000 7.9 => 4.8 ms p50 keydown to DOM (prod build)
 const scopes = new WeakMap<StepState, Record<string, Value>>()
 const subscripted = new WeakMap<SourceFacts, Set<string>>()
 const rangeLoops = new WeakMap<
@@ -160,7 +155,6 @@ function markersOf(
   return { markers, hidden: all.length - markers.length, range }
 }
 
-// a 2-d read names its row's object (§19.9.2); a matrix folds its rows in, so their reads are its cells
 function exactReads(card: CardView, state: StepState) {
   const rows = new Map(
     card.view === 'matrix' ? card.matrix?.rows.map((row) => [row.id, row.index]) : [],

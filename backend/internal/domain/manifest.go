@@ -2,7 +2,6 @@ package domain
 
 import "time"
 
-// Manifest is one language adapter's manifest (§10.2), validated when it is loaded.
 type Manifest struct {
 	ID             string
 	DisplayName    string
@@ -10,9 +9,9 @@ type Manifest struct {
 	Enabled        bool
 	Image          string
 	SourceFile     string
-	Build          *Build // nil: the language has no build step
+	Build          *Build
 	TraceCmd       []string
-	TraceEnv       []string // KEY=value, sorted by key
+	TraceEnv       []string
 	AllowedModules []string
 	Capabilities   Capabilities
 }
@@ -20,7 +19,7 @@ type Manifest struct {
 type Build struct {
 	Cmd                   []string
 	SafetyFlags           []string
-	Env                   []string // KEY=value, sorted by key
+	Env                   []string
 	Timeout               time.Duration
 	UnsupportedModuleExit int
 }

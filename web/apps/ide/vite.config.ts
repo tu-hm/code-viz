@@ -8,11 +8,9 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   plugins: [
     react(),
-    // default skips an uncompilable component silently
     babel({ presets: [reactCompilerPreset({ panicThreshold: 'all_errors' })] }),
     tailwindcss(),
   ],
-  // es => the worker can split off web-tree-sitter and load it only when it parses
   worker: { format: 'es' },
   server: {
     strictPort: true,

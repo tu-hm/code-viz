@@ -14,11 +14,10 @@ import (
 const (
 	pollEvery = 250 * time.Millisecond
 	pollLimit = 500
-	overlap   = time.Second // rows committed late; worker clocks behind ours
-	maxParked = 5000        // per pod (§0.2 S5)
+	overlap   = time.Second
+	maxParked = 5000
 )
 
-// Poller is the Events port: a change poller on traces.updated_at that runs only while requests are parked (§7.13.3).
 type Poller struct {
 	db    *sql.DB
 	now   func() time.Time
@@ -77,8 +76,6 @@ func (p *Poller) Wait(ctx context.Context, traceID string, since int64) error {
 	}
 }
 
-// Run polls every 250 ms while requests are parked, and blocks without querying while none are. It returns when ctx is done,
-// and then wakes every parked request and parks no more, so long-polls end with their current state on shutdown (§13).
 func (p *Poller) Run(ctx context.Context) {
 	defer p.stop()
 	for {
@@ -92,7 +89,7 @@ func (p *Poller) Run(ctx context.Context) {
 }
 
 func (p *Poller) pollWhileParked(ctx context.Context) {
-	from := p.now().Add(-overlap) // callers read their row right before Wait; older changes are in that read
+	from := p.now().Add(-overlap)
 	for {
 		select {
 		case <-ctx.Done():
@@ -153,7 +150,6 @@ func advance(from time.Time, rows []sqlc.ChangedTracesRow) time.Time {
 	if len(rows) < pollLimit {
 		return later(from, last.Add(-overlap))
 	}
-	// full batch => no overlap and ≥1 µs on, or the same rows come back forever; >500 rows in one µs => rest wait out their timeout
 	return later(last, from.Add(time.Microsecond))
 }
 

@@ -24,11 +24,9 @@ def called(frame, pc, line, calls, globals_):
     prev_line = None
     if calls:
         pending = calls[-1]["pending"]
-        # closing-brace code that runs a destructor is the epilogue; one that runs a constructor sets up a temporary
         if pending is not None and not pending["stale"] and "::~" in name:
             msgs = flush(calls[-1])
         prev_line = calls[-1]["frame"].find_sal().line
-        # finish breakpoint on innermost call only: gdb unwinds to each one's frame per stop (depth 300: 3.3 s => 0.6 s)
         disarm(calls[-1])
     returns = frame.function().type.target()
     call = {"id": next(call_ids), "frame": frame, "name": name, "kind": kind,
@@ -45,7 +43,6 @@ def called(frame, pc, line, calls, globals_):
 
 
 def joined(frame, pc, line, lines, calls, globals_):
-    # first start line: the user's calls already running get records, outermost first, and this stop is a line step
     traced = {function_block(at).start for at in lines}
     frames, older = [], frame
     while older is not None:
@@ -56,7 +53,6 @@ def joined(frame, pc, line, lines, calls, globals_):
     for f in reversed(frames):
         kind = frame_kind(f)
         returns = f.function().type.target()
-        # x8 was reused since the call: a result returned in memory can't be found
         calls.append({"id": next(call_ids), "frame": f, "name": frame_name(f, kind), "kind": kind, "returns": returns,
                       "result_at": None, "result_lost": result_in_memory(f, returns), "line": f.find_sal().line,
                       "pc": f.pc(), "shown": f.pc(), "pending": None, "finish": None,
@@ -75,7 +71,6 @@ def joined(frame, pc, line, lines, calls, globals_):
 
 def at_row(frame, pc, row, calls, globals_):
     line, closing = row
-    # an exception or longjmp left these frames without a return
     while calls and not calls[-1]["frame"].is_valid():
         disarm(calls.pop())
     if not calls or frame != calls[-1]["frame"]:
@@ -84,7 +79,6 @@ def at_row(frame, pc, row, calls, globals_):
     if not armed(call):
         arm(call)
     backward = pc <= call["pc"]
-    # same line => step only on a jump back past what it showed: a one-line loop's next iteration, not a range-for's
     due = line != call["line"] or (backward and call["shown"] <= pc)
     pending = call["pending"]
     if closing:
@@ -94,7 +88,6 @@ def at_row(frame, pc, row, calls, globals_):
         return []
     call["pc"] = pc
     if pending is not None and line == pending["before"] and pc > pending["pc"]:
-        # same statement after a temporary's setup, or its return value moved after the epilogue's destructors
         pending["stale"] = True
         return []
     call["pending"] = None
@@ -123,7 +116,6 @@ def returned(call, calls, globals_):
     else:
         result = encode(value, snap, 0)
     heap = fill(snap)
-    # frame already popped: its locals and objects come from its last stop, the epilogue's when it had one
     stack.append(dict(seen["stack"][-1], line=call["line"], returnValue=result))
     msg = step("return", call["line"], call["line"], stack, dict(seen["heap"], **heap))
     msg["callId"] = call["id"]
@@ -146,7 +138,6 @@ def armed(call):
 
 def arm(call):
     call["finish"] = None
-    # gdb 14 never fires a FinishBreakpoint under an inline caller (allocator destroy); outer one shares return address
     frame, caller = call["frame"], call["frame"].older()
     while caller is not None and caller.type() == gdb.INLINE_FRAME:
         frame, caller = caller, caller.older()
@@ -155,7 +146,6 @@ def arm(call):
     try:
         gdb.selected_inferior().read_memory(caller.pc(), 1)
     except gdb.MemoryError:
-        # smashed return address: no breakpoint fits there, and the return itself faults
         return
     call["finish"] = Return(frame, internal=True)
 

@@ -22,7 +22,6 @@ import (
 	"github.com/tu-hm/code-viz/backend/internal/app"
 )
 
-// seed loads every dir/<language>/<case>/expected.trace.json as a completed visualization (BE-13 §1).
 func seed(ctx context.Context, db *sql.DB, vizEnv, dir string) error {
 	if vizEnv != "dev" {
 		return fmt.Errorf("seed loads test fixtures, refused with VIZ_ENV=%s", vizEnv)
@@ -43,7 +42,7 @@ func seed(ctx context.Context, db *sql.DB, vizEnv, dir string) error {
 		return fmt.Errorf("open blob store: %w", err)
 	}
 	s := &app.Seeder{
-		Store:    mysql.NewStore(db, math.MaxInt32), // no worker drains the queue while seeding => no cap
+		Store:    mysql.NewStore(db, math.MaxInt32),
 		Queue:    mysql.NewQueue(db),
 		Adapters: adapters,
 		Blobs:    blobs,

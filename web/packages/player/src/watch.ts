@@ -8,14 +8,11 @@ import { lineFacts, type SourceFacts } from './source-facts.ts'
 export type WatchRow = {
   target: string
   auto: boolean
-  // null => not in scope
   value: string | null
   changed: boolean
-  // null => history still loading, or not in scope
   history: string | null
 }
 
-// innermost frame that declares the name, as search.ts reads it
 function local(state: StepState, name: string): Local | undefined {
   const frame = state.stack.findLast((f) => f.locals.some((l) => l.name === name))
   return frame?.locals.find((l) => l.name === name)

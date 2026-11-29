@@ -16,12 +16,11 @@ import (
 )
 
 const (
-	leaseTime    = 45 * time.Second // outlasts the 30 s job deadline (§7.13.2)
-	maxAttempts  = 2                // infra errors retried once (§7.7)
+	leaseTime    = 45 * time.Second
+	maxAttempts  = 2
 	keepFinished = 24 * time.Hour
 )
 
-// Queue is the JobQueue on the jobs table.
 type Queue struct {
 	db *sql.DB
 }
@@ -43,7 +42,6 @@ func (q *Queue) Enqueue(ctx context.Context, tx *sql.Tx, traceID, traceParent st
 
 func (q *Queue) Cancel(ctx context.Context, tx *sql.Tx, traceID string, now time.Time) error {
 	qs := sqlc.New(tx)
-	// lock order: traces → jobs
 	if _, err := qs.LockTrace(ctx, traceID); err != nil {
 		return fmt.Errorf("lock trace %s: %w", traceID, err)
 	}
@@ -207,7 +205,6 @@ func (q *Queue) rescue(ctx context.Context, jobID uint64, traceID string, now ti
 	var rescued bool
 	err := InTx(ctx, q.db, func(tx *sql.Tx) error {
 		qs := sqlc.New(tx)
-		// lock order: traces → jobs
 		status, err := qs.LockTrace(ctx, traceID)
 		if err != nil {
 			return fmt.Errorf("lock trace %s: %w", traceID, err)
@@ -255,7 +252,6 @@ type lockedJob struct {
 func (q *Queue) leased(ctx context.Context, l ports.Lease, write func(qs *sqlc.Queries, j lockedJob) error) error {
 	return InTx(ctx, q.db, func(tx *sql.Tx) error {
 		qs := sqlc.New(tx)
-		// lock order: traces → jobs
 		status, err := qs.LockTrace(ctx, l.TraceID)
 		if err != nil {
 			return fmt.Errorf("lock trace %s: %w", l.TraceID, err)

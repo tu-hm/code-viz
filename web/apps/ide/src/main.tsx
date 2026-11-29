@@ -6,7 +6,6 @@ import { config } from './config.ts'
 import type { DevFixture } from './dev-fixture.ts'
 import './index.css'
 
-// DEV is a build-time constant => the 588 kB mock chunk stays out of production builds
 if (import.meta.env.DEV && config.useMsw) {
   const { startMocks } = await import('./mocks/browser.ts')
   await startMocks()

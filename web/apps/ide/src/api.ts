@@ -3,16 +3,13 @@ import { config } from './config.ts'
 import type { components, paths } from './gen/api.ts'
 
 export type Language = components['schemas']['Language']
-// what openapi-fetch returns: its Readable<T> turns the schema's tuples into arrays
 export type Visualization = Awaited<ReturnType<typeof getVisualization>>
 export type CreateRequest = components['schemas']['CreateVisualizationRequest']
-// open: a newer API may send a code this build doesn't know
 type ErrorCode = components['schemas']['Error']['code'] | (string & {})
 
 export type ApiError = Error & {
   name: 'ApiError'
   status: number
-  // null: the body isn't the §8.7 envelope, such as a proxy's 502 page
   code: ErrorCode | null
   retryAfterSec: number | null
   requestId: string | null
@@ -20,7 +17,6 @@ export type ApiError = Error & {
 
 const client = createClient<paths>({
   baseUrl: config.apiBaseUrl,
-  // openapi-fetch keeps the fetch it was created with => look it up per call, or MSW in Node misses it
   fetch: (request) => fetch(request),
 })
 
@@ -61,7 +57,6 @@ function failure(response: Response, body: unknown): ApiError {
   )
 }
 
-// §11: the API answers 413 above these
 const maxBytes = { source: 64 << 10, stdin: 64 << 10 }
 
 function checkSize(request: CreateRequest) {

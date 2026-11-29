@@ -39,7 +39,6 @@ type EditorProps = {
   onChange: (code: string) => void
 }
 
-// Editor is uncontrolled: it reads code only when it creates its view, and moves the caret to each new cursor.
 export function Editor({ code, editorMode, cursor, onChange }: EditorProps) {
   const parent = useRef<HTMLDivElement>(null)
   const view = useRef<EditorView | null>(null)
@@ -56,7 +55,6 @@ export function Editor({ code, editorMode, cursor, onChange }: EditorProps) {
           lineNumbers(),
           history(),
           indentOnInput(),
-          // Esc, then Tab within 2 s, leaves the editor (CodeMirror's tab focus mode)
           keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
           EditorView.contentAttributes.of({ 'aria-label': 'Code editor' }),
           EditorView.updateListener.of((u) => {

@@ -18,14 +18,12 @@ import (
 	"github.com/tu-hm/code-viz/backend/internal/ports"
 )
 
-// Store is the MetaStore on MySQL.
 type Store struct {
 	db        *sql.DB
 	queue     *Queue
 	maxQueued int
 }
 
-// NewStore returns a Store that refuses to queue a job while maxQueued jobs are queued already (§7.8: slots × 10).
 func NewStore(db *sql.DB, maxQueued int) *Store {
 	return &Store{db: db, queue: NewQueue(db), maxQueued: maxQueued}
 }
@@ -42,7 +40,6 @@ func (s *Store) Create(ctx context.Context, nv ports.NewVisualization, now time.
 	var v ports.Visualization
 	err = InTx(ctx, s.db, func(tx *sql.Tx) error {
 		qs := sqlc.New(tx)
-		// lock order: usage_daily → traces → visualizations → jobs
 		repeat, err := takeQuota(ctx, qs, nv, now)
 		if err != nil {
 			return err
@@ -117,11 +114,8 @@ func (s *Store) Create(ctx context.Context, nv ports.NewVisualization, now time.
 	return v, nil
 }
 
-// takeQuota counts nv against its subject's quota for the day, and returns the visualization nv repeats instead when its
-// idempotency key does. The caller rolls back a repeat, so it takes no quota.
 func takeQuota(ctx context.Context, qs *sqlc.Queries, nv ports.NewVisualization, now time.Time) (string, error) {
 	day := domain.QuotaDay(now)
-	// usage_daily row lock serializes subject's creates => repeat lookup sees first request committed
 	if err := qs.AddUsage(ctx, sqlc.AddUsageParams{Subject: nv.Subject, Day: day}); err != nil {
 		return "", fmt.Errorf("add usage: %w", err)
 	}
@@ -269,7 +263,6 @@ func (s *Store) Detach(ctx context.Context, id, subject string, now time.Time) e
 		if err != nil {
 			return fmt.Errorf("read visualization %s: %w", id, err)
 		}
-		// lock order: traces → visualizations → jobs
 		if _, err := qs.LockTrace(ctx, traceID); err != nil {
 			return fmt.Errorf("lock trace %s: %w", traceID, err)
 		}
@@ -281,7 +274,6 @@ func (s *Store) Detach(ctx context.Context, id, subject string, now time.Time) e
 	return nil
 }
 
-// caller holds lock of traceID: lock order traces → visualizations → jobs
 func (s *Store) detach(ctx context.Context, tx *sql.Tx, id, traceID string, now time.Time) error {
 	qs := sqlc.New(tx)
 	if err := qs.DetachVisualization(ctx, id); err != nil {
@@ -302,7 +294,6 @@ func (s *Store) Share(ctx context.Context, sh ports.NewShare, now time.Time) (po
 	var link ports.ShareLink
 	err := InTx(ctx, s.db, func(tx *sql.Tx) error {
 		qs := sqlc.New(tx)
-		// lock order: traces → visualizations
 		status, err := qs.LockTrace(ctx, sh.TraceID)
 		if err != nil {
 			return fmt.Errorf("lock trace %s: %w", sh.TraceID, err)
@@ -386,7 +377,6 @@ func (s *Store) DeleteExpired(ctx context.Context, now time.Time) ([]ports.Expir
 	var expired []ports.ExpiredTrace
 	err := InTx(ctx, s.db, func(tx *sql.Tx) error {
 		qs := sqlc.New(tx)
-		// lock order: traces → jobs; expiry re-read under the lock => a trace a create just reset stays
 		rows, err := qs.LockExpiredTraces(ctx, now)
 		if err != nil {
 			return fmt.Errorf("lock expired traces: %w", err)
@@ -397,7 +387,6 @@ func (s *Store) DeleteExpired(ctx context.Context, now time.Time) ([]ports.Expir
 			ids[i] = r.ID
 			keys := domain.TraceKeys(r.StoragePrefix, r.ID, r.ChunkCount, r.Tail != nil)
 			if r.StoragePrefix == domain.SharedPrefix {
-				// share copies t7 → t90 and leaves t7 => URLs signed before the share keep working
 				keys = append(keys, domain.TraceKeys(domain.NewPrefix, r.ID, r.ChunkCount, r.Tail != nil)...)
 			}
 			expired[i] = ports.ExpiredTrace{ID: r.ID, Keys: keys}
@@ -419,7 +408,6 @@ func (s *Store) DeleteExpired(ctx context.Context, now time.Time) ([]ports.Expir
 	return expired, nil
 }
 
-// unreachable marks err with domain.ErrInfra when MySQL couldn't be reached, so the API answers 503 (§7.8). Server errors stay as they are.
 func unreachable(err error) error {
 	var opErr *net.OpError
 	if errors.As(err, &opErr) || errors.Is(err, driver.ErrBadConn) || errors.Is(err, gomysql.ErrInvalidConn) {

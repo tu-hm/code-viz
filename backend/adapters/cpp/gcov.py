@@ -12,20 +12,16 @@ GCOV_ON_TREE = 1
 
 
 def line_hits(program, lines):
-    # gcc -o main main.cpp names its coverage files main-main.gcno and main-main.gcda
     base = "%s-%s" % (program, os.path.splitext(SOURCE)[0])
-    # gcda is written at exit: none after _exit(), a signal or a sanitizer's report
     if not os.path.exists(base + ".gcda"):
         return {}
     counts = gcov_counts(base + ".gcda")
-    # lines that get steps, minus closing braces: gcc puts the epilogue's block there in some functions only
     stops = {line for line, closing in lines.values() if not closing}
     hits = collections.Counter()
     for ident, fn in gcov_notes(base + ".gcno").items():
         if fn["artificial"] or not fn["lines"]:
             continue
         blocks = block_counts(fn["arcs"], counts[ident])
-        # a line's count is its busiest block: inlined library code splits a line into blocks that gcov adds up
         top = {}
         for block, nums in fn["lines"].items():
             for line in nums & stops:
@@ -75,11 +71,9 @@ def gcov_counts(path):
 
 
 def gcov_records(data, pos):
-    # gcda ends with a zero tag, gcno with its last record
     while pos < len(data) and (tag := struct.unpack_from("<I", data, pos)[0]):
         length, = struct.unpack_from("<i", data, pos + 4)
         pos += 8
-        # gcc 13 writes a record of zero counters as its negated length, without the counters
         if length < 0:
             yield tag, bytes(-length)
             continue
@@ -94,14 +88,12 @@ def gcov_string(data, pos):
 
 def block_counts(arcs, measured):
     known = iter(measured)
-    # arcs on gcc's spanning tree have no counter: solve them by flow conservation, as gcov does
     count = [None if flags & GCOV_ON_TREE else next(known) for _, _, flags in arcs] + [None]
     blocks = max(max(src, dst) for src, dst, _ in arcs) + 1
     ins, outs = [[] for _ in range(blocks)], [[] for _ in range(blocks)]
     for i, (src, dst, _) in enumerate(arcs):
         outs[src].append(i)
         ins[dst].append(i)
-    # block 0 is entry, 1 exit: an arc exit => entry makes them conserve flow like the rest
     outs[1].append(len(arcs))
     ins[0].append(len(arcs))
     solved = True

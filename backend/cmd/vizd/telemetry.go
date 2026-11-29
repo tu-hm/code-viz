@@ -13,7 +13,6 @@ import (
 	oteltrace "go.opentelemetry.io/otel/trace"
 )
 
-// spanHandler adds the OpenTelemetry trace and span IDs of a record's context, so a log line leads to its trace.
 type spanHandler struct {
 	slog.Handler
 }
@@ -33,8 +32,6 @@ func (h spanHandler) WithGroup(name string) slog.Handler {
 	return spanHandler{h.Handler.WithGroup(name)}
 }
 
-// startTracing exports spans over OTLP/HTTP when endpoint is set, and does nothing otherwise. The exporter reads the
-// other OTEL_EXPORTER_OTLP_* variables itself. The func it returns flushes the spans not yet sent.
 func startTracing(ctx context.Context, role, endpoint string) (func(context.Context) error, error) {
 	if endpoint == "" {
 		return func(context.Context) error { return nil }, nil

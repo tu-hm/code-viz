@@ -4,7 +4,6 @@ import { inlineChanged, type Look } from './state-layout.ts'
 
 export const changedClass = 'bg-trace-changed font-semibold'
 
-// §19.4.6: limits and moduli CP code compares against, by value
 const constants: Record<string, string> = {
   '2147483647': 'INT_MAX',
   '9223372036854775807': 'LLONG_MAX',

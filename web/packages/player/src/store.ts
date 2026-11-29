@@ -54,7 +54,6 @@ type PlayerState = {
   notice: string | null
   views: Record<string, ViewAs>
   pins: Record<string, string[]>
-  // per trace id, kept across sessions until the page reloads
   watches: Record<string, string[]>
   lane: string | null
   revealed: { line: number } | null

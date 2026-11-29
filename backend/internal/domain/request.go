@@ -10,17 +10,14 @@ import (
 	"github.com/tu-hm/code-viz/backend/internal/gen/trace"
 )
 
-// §11 defaults, the same for every language until manifests carry limits
 const (
 	MaxSource       = 64 << 10
 	MaxStdin        = 64 << 10
 	DefaultMaxSteps = 1000
 	MaxStepsCeiling = 5000
-	MaxCaptureJSON  = 4 << 10 // captureRanges reach the tracer as one environment variable
+	MaxCaptureJSON  = 4 << 10
 )
 
-// CheckRequest checks a create request for the language of manifest m against §8.2 and §11.
-// Errors wrap ErrPayloadTooLarge or ErrInvalidRequest, and their text is fit to show the caller.
 func CheckRequest(m Manifest, source, stdin string, opts trace.Options) error {
 	if len(source) > MaxSource {
 		return fmt.Errorf("source is %d bytes, over the %d KB limit: %w", len(source), MaxSource>>10, ErrPayloadTooLarge)
@@ -58,14 +55,10 @@ func CheckRequest(m Manifest, source, stdin string, opts trace.Options) error {
 	return nil
 }
 
-// SafetyChecks reports whether opts build with the language's safety checks: on unless switched off (D21).
 func SafetyChecks(opts trace.Options) bool {
 	return opts.SafetyChecks == nil || *opts.SafetyChecks
 }
 
-// NormalizeOptions returns opts in one form for all options that trace the same (§7.12): start lines and each
-// variable's ranges sorted without repeats, and no variable without ranges, showInternals that is false or
-// safetyChecks that is true.
 func NormalizeOptions(opts trace.Options) trace.Options {
 	lines := append([]int{}, opts.StartAtLines...)
 	slices.Sort(lines)
@@ -90,8 +83,6 @@ func NormalizeOptions(opts trace.Options) trace.Options {
 	return n
 }
 
-// CacheKey is the sha256 of everything that decides a trace: language, runtime and adapter versions, source, stdin
-// and normalized options (§7.12). Manifests carry no versions, so m.Image stands for both: its tag pins the runtime and the tracer.
 func CacheKey(m Manifest, source, stdin string, opts trace.Options) ([32]byte, error) {
 	o, err := json.Marshal(NormalizeOptions(opts))
 	if err != nil {
@@ -99,7 +90,6 @@ func CacheKey(m Manifest, source, stdin string, opts trace.Options) ([32]byte, e
 	}
 	var b []byte
 	for _, field := range [][]byte{[]byte(m.ID), []byte(m.Image), []byte(source), []byte(stdin), o} {
-		// length prefix => fields can't run together
 		b = binary.BigEndian.AppendUint64(b, uint64(len(field)))
 		b = append(b, field...)
 	}

@@ -14,7 +14,6 @@ import (
 //go:embed migrations/*.sql
 var migrations embed.FS
 
-// Migrate runs the goose command up, down or status with the embedded migrations.
 func Migrate(ctx context.Context, db *sql.DB, command string) error {
 	if command != "up" && command != "down" && command != "status" {
 		return fmt.Errorf("unknown migrate command %q, want up, down or status", command)

@@ -10,7 +10,7 @@ import {
 } from 'react'
 import { noArrows, route, type Box, type Scene, type Source } from './arrows.ts'
 
-const narrowScreen = '(max-width: 767.98px)' // §5.8
+const narrowScreen = '(max-width: 767.98px)'
 const reducedMotion = '(prefers-reduced-motion: reduce)'
 
 type Tip = { text: string; left: number; top: number }
@@ -56,7 +56,6 @@ function collect(stack: HTMLElement, heap: HTMLElement) {
   }
 }
 
-// els in document order run top to bottom (one column), so the onscreen ones are a slice
 function onscreen(els: Element[], view: Box, origin: DOMRect) {
   let lo = 0
   let hi = els.length
@@ -90,7 +89,6 @@ function measure(root: HTMLElement, found: ReturnType<typeof collect>) {
     sources.push({ to: to(el), box })
   }
   for (const [el, box] of onscreen(found.stack, view, origin)) add(el, box)
-  // labels inside offscreen cards are skipped: content-visibility left them unlaid, measuring forces it
   for (const [card] of shownCards) {
     for (const el of card.querySelectorAll('[data-arrow-to]')) add(el, boxOf(el, origin))
   }

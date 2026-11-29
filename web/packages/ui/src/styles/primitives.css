@@ -1,4 +1,3 @@
-/* neutrals: Radix Colors slate (MIT); hues: Okabe–Ito anchors, tinted and darkened per theme (§19.10) */
 :root {
   --font-family-sans: 'Albert Sans Variable', 'Albert Sans', ui-sans-serif, system-ui, sans-serif;
   --font-family-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;

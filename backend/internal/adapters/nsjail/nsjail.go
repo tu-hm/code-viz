@@ -1,8 +1,5 @@
 //go:build linux
 
-// Package nsjail runs jobs under nsjail (D10, chosen at G1). Each Run is a fresh jail over the box's /work, a 64 MiB tmpfs on the host.
-// SandboxSpec.Image names a runner image unpacked at <images>/<Image>. It needs viz-shim at /opt/viz/viz-shim, empty /work and /proc directories,
-// and empty files at /dev/null, /dev/zero, /dev/random and /dev/urandom to mount the host devices on.
 package nsjail
 
 import (
@@ -33,24 +30,21 @@ const (
 	workDir  = "/work"
 	uid      = 65534
 	envPath  = "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
-	envHome  = "HOME=" + workDir // no HOME => gdb warns on stderr, which reads as the user's output
+	envHome  = "HOME=" + workDir
 
-	// §11, §12
 	workSize    = "64m"
 	pidsLimit   = "32"
-	cpuMsPerSec = "1000" // 1 vCPU
+	cpuMsPerSec = "1000"
 	stackMiB    = "256"
 	fileSizeMiB = "64"
 	openFiles   = "1024"
 
-	// C.9 denylist; TODO(tu-hm): replace with a per-image allowlist before GA (BE-02 §5)
 	seccompPolicy = "POLICY viz { ERRNO(1) { mount, umount, pivot_root, unshare, setns, bpf, perf_event_open, keyctl, add_key, request_key, init_module, finit_module, delete_module, kexec_load, reboot } } USE viz DEFAULT ALLOW"
 
-	// nsjail exits 255 when it can't set up the jail
 	setupFailed = 255
 	killTimeout = 10 * time.Second
 	outputMax   = 4 << 10
-	boxLifetime = 2 * time.Minute // one job: 30 s deadline (§7.7) plus build and cleanup; older boxes are leftovers
+	boxLifetime = 2 * time.Minute
 )
 
 var devices = []string{"/dev/null", "/dev/zero", "/dev/random", "/dev/urandom"}
@@ -62,10 +56,6 @@ type Sandbox struct {
 	images string
 }
 
-// New finds nsjail on PATH and removes every box left over from earlier runs: it assumes one worker per cgroup and boxes directory.
-// cgroup is a cgroup v2 directory that enables the cpu, memory and pids controllers for its children.
-// boxes holds each box's /work; uid 65534 must be able to reach it, so it and its parents are mode 0755.
-// images holds the unpacked runner images.
 func New(ctx context.Context, cgroup, boxes, images string) (*Sandbox, error) {
 	bin, err := exec.LookPath("nsjail")
 	if err != nil {
@@ -91,7 +81,6 @@ func New(ctx context.Context, cgroup, boxes, images string) (*Sandbox, error) {
 	return s, nil
 }
 
-// Sweep removes boxes started more than boxLifetime before now.
 func (s *Sandbox) Sweep(ctx context.Context, now time.Time) error {
 	return s.sweep(ctx, func(name string) bool { return startedBy(name, now.Add(-boxLifetime)) })
 }
@@ -124,7 +113,6 @@ func (s *Sandbox) sweep(ctx context.Context, leftover func(name string) bool) er
 	return nil
 }
 
-// startedBy reads the start time from a box name, <job>.<unix start>.<random>. A name without one counts as a leftover.
 func startedBy(name string, t time.Time) bool {
 	parts := strings.Split(name, ".")
 	if len(parts) < 3 {
@@ -143,7 +131,6 @@ func (s *Sandbox) Start(ctx context.Context, spec ports.SandboxSpec) (ports.Box,
 	if _, err := rand.Read(suffix[:]); err != nil {
 		return nil, infra("box name", err)
 	}
-	// job id and start time label the box for the janitor (§7.8)
 	name := fmt.Sprintf("%s.%d.%s", spec.JobID, time.Now().Unix(), hex.EncodeToString(suffix[:]))
 	b := &box{
 		bin:    s.bin,
@@ -201,7 +188,7 @@ func (b *box) Run(ctx context.Context, cmd ports.Command) (ports.Exit, error) {
 		"--chroot", b.rootfs,
 		"--bindmount", b.work + ":" + workDir,
 		"--cwd", workDir,
-		"--proc_rw", // viz-shim sets /proc/self/oom_score_adj
+		"--proc_rw",
 		"--user", id + ":" + id + ":1",
 		"--group", id + ":" + id + ":1",
 		"--time_limit", "0",
@@ -210,7 +197,6 @@ func (b *box) Run(ctx context.Context, cmd ports.Command) (ports.Exit, error) {
 		"--rlimit_fsize", fileSizeMiB,
 		"--rlimit_nofile", openFiles,
 		"--persona_addr_no_randomize",
-		// nsjail stays outside the box's cgroup and moves the jail into a child of it
 		"--use_cgroupv2",
 		"--cgroupv2_mount", b.cgroup,
 		"--cgroup_mem_max", strconv.FormatInt(b.memory, 10),
@@ -225,7 +211,6 @@ func (b *box) Run(ctx context.Context, cmd ports.Command) (ports.Exit, error) {
 		args = append(args, "--bindmount", d)
 	}
 	for _, e := range cmd.Env {
-		// nsjail copies vizd's own value for a bare name
 		if !strings.Contains(e, "=") {
 			return ports.Exit{}, fmt.Errorf("env %q has no value", e)
 		}
@@ -237,7 +222,6 @@ func (b *box) Run(ctx context.Context, cmd ports.Command) (ports.Exit, error) {
 	runCtx, kill := context.WithCancel(ctx)
 	defer kill()
 	jail := exec.CommandContext(runCtx, b.bin, args...) //nolint:gosec // runs the user's command inside the jail, by design
-	// nsjail kills and reaps the whole jail on SIGTERM
 	jail.Cancel = func() error { return jail.Process.Signal(syscall.SIGTERM) }
 	jail.WaitDelay = killTimeout
 	jailStderr := &capped{max: outputMax}
@@ -290,7 +274,6 @@ func (b *box) Run(ctx context.Context, cmd ports.Command) (ports.Exit, error) {
 	return exit, nil
 }
 
-// memory.events counts the oom kills in nsjail's child cgroups too, after nsjail removes them
 func (b *box) countOOMKills() (int, error) {
 	events, err := os.ReadFile(filepath.Join(b.cgroup, "memory.events"))
 	if err != nil {
@@ -305,7 +288,6 @@ func (b *box) countOOMKills() (int, error) {
 	return 0, fmt.Errorf("no oom_kill in memory.events: %q", events)
 }
 
-// Close also cleans up after a Start that failed halfway.
 func (b *box) Close(context.Context) error {
 	if err := os.Remove(b.cgroup); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return infra("remove cgroup", err)
@@ -318,7 +300,7 @@ func (b *box) Close(context.Context) error {
 
 func removeWork(dir string) error {
 	err := syscall.Unmount(dir, 0)
-	if err != nil && !errors.Is(err, syscall.EINVAL) && !errors.Is(err, syscall.ENOENT) { // EINVAL: not mounted
+	if err != nil && !errors.Is(err, syscall.EINVAL) && !errors.Is(err, syscall.ENOENT) {
 		return fmt.Errorf("unmount %s: %w", dir, err)
 	}
 	return os.RemoveAll(dir)
@@ -345,7 +327,6 @@ func drain(ctx context.Context, cgroup string) error {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
-		// the kernel wakes poll with POLLPRI when cgroup.events changes
 		fds := []unix.PollFd{{Fd: int32(events.Fd()), Events: unix.POLLPRI}} //nolint:gosec // fds fit in int32
 		if _, err := unix.Poll(fds, 1000); err != nil && !errors.Is(err, unix.EINTR) {
 			return fmt.Errorf("poll %s events: %w", cgroup, err)
@@ -353,7 +334,6 @@ func drain(ctx context.Context, cgroup string) error {
 	}
 }
 
-// removeCgroup also removes the NSJAIL.<pid> child of a jail whose nsjail died with it
 func removeCgroup(cgroup string) error {
 	children, err := os.ReadDir(cgroup)
 	if err != nil {

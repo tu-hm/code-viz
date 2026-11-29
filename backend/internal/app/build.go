@@ -1,4 +1,3 @@
-// Package app holds the use cases behind vizd and vizctl (§7.4).
 package app
 
 import (
@@ -20,11 +19,8 @@ import (
 
 const maxBuildOutput = 64 << 10
 
-// gcc's format, which tracer.py --check prints too: main.py:3:5: error: invalid syntax
 var diagnostic = regexp.MustCompile(`^(.+?):(\d+):(\d+): (error|fatal error|warning|note): (.*)$`)
 
-// Build runs m's build step in box under m.Build.Timeout (§10.2), with m.Build.SafetyFlags unless opts switch them off,
-// and returns it as the API shows it, with the failure kind when it failed. The error is for a sandbox failure, never for a failed build.
 func Build(ctx context.Context, box ports.Box, m domain.Manifest, opts trace.Options) (api.Build, api.FailureKind, error) {
 	ctx, cancel := context.WithTimeout(ctx, m.Build.Timeout)
 	defer cancel()
@@ -67,9 +63,7 @@ func Build(ctx context.Context, box ports.Box, m domain.Manifest, opts trace.Opt
 
 func diagnostics(file, out string) []api.Diagnostic {
 	f := regexp.QuoteMeta(file)
-	// main.cpp:12:20:   required from here; In file included from main.cpp:1:
 	contextAt := regexp.MustCompile(`(?:^|from )` + f + `:(\d+):(?:(\d+):)?`)
-	// ld, no column: /work/main.cpp:7: undefined reference to `solve(int)'
 	undefinedRef := regexp.MustCompile(`(?:^|/)` + f + `:(\d+): (undefined reference to .*)$`)
 
 	ds := []api.Diagnostic{}
@@ -81,7 +75,6 @@ func diagnostics(file, out string) []api.Diagnostic {
 		}
 		ds = append(ds, api.Diagnostic{Line: l, Column: c, Severity: api.DiagnosticSeverity(severity), Message: msg})
 	}
-	// gcc prints context only when it changes => last user location printed still applies to later diagnostics
 	var near []string
 	for line := range strings.Lines(out) {
 		line = strings.TrimRight(line, "\r\n")

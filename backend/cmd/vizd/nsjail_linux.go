@@ -10,9 +10,9 @@ import (
 )
 
 const (
-	nsjailCgroup = "/sys/fs/cgroup/viz" // made by scripts/nsjail-cgroups.sh, the worker image's entrypoint wrapper
+	nsjailCgroup = "/sys/fs/cgroup/viz"
 	nsjailBoxes  = "/var/lib/viz/boxes"
-	nsjailImages = "/opt/viz/rootfs" // runner image <tag> unpacked at /opt/viz/rootfs/<tag>
+	nsjailImages = "/opt/viz/rootfs"
 )
 
 func openNsjail(ctx context.Context) (ports.Sandbox, error) {

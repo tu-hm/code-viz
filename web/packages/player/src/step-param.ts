@@ -1,7 +1,6 @@
 import { useEffect } from 'react'
 import { usePlayer } from './store.ts'
 
-// Safari throws after 100 replaceState calls in 30 s => write once stepping pauses
 const writeDelayMs = 300
 
 export function stepFromUrl(search: string, stepCount: number) {
@@ -18,7 +17,6 @@ function writeStep(step: number | null) {
   history.replaceState(history.state, '', url)
 }
 
-// the param belongs to the open trace => dropped on close, so the next trace opens at its first step
 export function useStepParam() {
   useEffect(() => {
     let timer = 0

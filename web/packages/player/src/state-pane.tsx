@@ -47,7 +47,7 @@ type StatePaneProps = {
 }
 
 const rowClass = 'h-(--row-height) border-b border-border align-top last:border-b-0'
-const bitNames = new Set(['mask', 'bits', 'state']) // §19.4
+const bitNames = new Set(['mask', 'bits', 'state'])
 
 type FrameProps = {
   view: FrameView
@@ -82,7 +82,6 @@ function sameFrame(a: FrameProps, b: FrameProps) {
   )
 }
 
-// memo: as HeapCard; synthetic-5000's globals frame holds 500 locals
 const FrameTable = memo(function FrameTable({
   view,
   active,

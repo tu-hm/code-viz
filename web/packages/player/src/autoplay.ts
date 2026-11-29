@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { usePlayer } from './store.ts'
 
-const stepMsAt1x = 500 // 1× = 2 steps/s (§5.9)
+const stepMsAt1x = 500
 
 export function togglePlay(stepCount: number) {
   const { playing, step } = usePlayer.getState()

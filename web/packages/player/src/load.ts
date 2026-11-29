@@ -12,7 +12,6 @@ export type Manifest = {
 }
 export type TraceSource = FileSource | { manifest: Manifest; refresh: () => Promise<Manifest> }
 
-// a name, not a class: Comlink rebuilds a worker's error as a plain Error with name and message only
 const errorNames = ['ChecksumError', 'NetworkError', 'VersionError'] as const
 type TraceError = Error & { name: (typeof errorNames)[number] }
 
@@ -44,7 +43,6 @@ function opaque(o: HeapObject): HeapObject {
   return { kind: 'opaque', type: o.type ?? o.kind, summary: o.summary ?? `${o.kind} object` }
 }
 
-// unknown kind => opaque (§9.7)
 function withKnownKinds(step: Step): Step {
   if (Object.values(step.heap).every((o) => isKnownKind(o.kind))) return step
   const heap = Object.entries(step.heap).map(([id, o]): [string, HeapObject] => [

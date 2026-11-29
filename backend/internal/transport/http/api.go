@@ -20,12 +20,9 @@ import (
 
 const (
 	basePath = "/api/v1"
-	maxBody  = 1 << 20 // 64 KB source + 64 KB stdin at worst-case 6× JSON escaping (\u00XX) = 768 KB; rest for options
+	maxBody  = 1 << 20
 )
 
-// HandleAPI registers the visualization API (§8) under /api/v1 on mux, and its metrics with reg. ipKey keys the hash that
-// stands for an anonymous caller's IP, and iss signs the tokens of signed-in ones; origins are the browser origins allowed
-// to call the API.
 func HandleAPI(mux *http.ServeMux, viz *app.Visualizations, ipKey []byte, iss Issuer, origins []string, reg prometheus.Registerer) {
 	routes := http.NewServeMux()
 	routes.HandleFunc(basePath+"/", func(w http.ResponseWriter, r *http.Request) {
@@ -43,7 +40,6 @@ func HandleAPI(mux *http.ServeMux, viz *app.Visualizations, ipKey []byte, iss Is
 	mux.Handle(basePath+"/", boundary(ipKey, cors(origins, observe(newRequestDurations(reg), routes))))
 }
 
-// text/plain POST skips the CORS preflight => a foreign page could spend its visitor's quota
 func jsonOnly(next api.StrictHandlerFunc, _ string) api.StrictHandlerFunc {
 	return func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
 		mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
@@ -87,7 +83,7 @@ func (s *server) GetVisualization(ctx context.Context, req api.GetVisualizationR
 	}
 	cache := "no-store"
 	if shared {
-		cache = "public, max-age=60" // §7.8: a share link that goes viral
+		cache = "public, max-age=60"
 	}
 	return api.GetVisualization200JSONResponse{Body: v, Headers: api.GetVisualization200ResponseHeaders{CacheControl: cache}}, nil
 }
@@ -118,7 +114,7 @@ var errorStatuses = []struct {
 	err     error
 	status  int
 	code    api.ErrorCode
-	message string // "": the error's own text, written for the caller
+	message string
 }{
 	{domain.ErrInvalidRequest, http.StatusBadRequest, api.ErrorCodeInvalidRequest, ""},
 	{domain.ErrPayloadTooLarge, http.StatusRequestEntityTooLarge, api.ErrorCodePayloadTooLarge, ""},
@@ -134,7 +130,7 @@ var errorStatuses = []struct {
 
 func writeError(w http.ResponseWriter, r *http.Request, err error) {
 	ctx := r.Context()
-	if ctx.Err() != nil { // net/http cancels ctx once client hangs up => no one reads an answer
+	if ctx.Err() != nil {
 		return
 	}
 	e := api.Error{Code: api.ErrorCodeInternalError, Message: "Something went wrong on our side.", RequestID: info(ctx).id}

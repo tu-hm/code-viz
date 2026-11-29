@@ -1,4 +1,3 @@
-/* contrast pairs are asserted in ../tokens.test.ts; run it after changing a value */
 :root,
 [data-theme='light'] {
   color-scheme: light;
@@ -114,7 +113,6 @@
   --syntax-string: var(--green-dark-ink);
   --syntax-comment: var(--slate-dark-11);
 
-  /* near-black shadow vanishes on the black canvas => ring instead */
   --elevation-raised: 0 0 0 1px var(--slate-dark-4);
   --elevation-popover: 0 0 0 1px var(--slate-dark-5), 0 18px 36px -12px rgb(0 0 0 / 0.7);
 }

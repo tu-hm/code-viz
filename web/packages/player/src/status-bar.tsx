@@ -209,7 +209,6 @@ function LimitBanner({
   )
 }
 
-// §11 defaults; the trace doesn't carry the limits it ran under
 const limits = { wallTime: '15 s', output: '64 KB', memory: '256 MB' }
 
 function exitBanner(exit: Exit, crash: Crash | null, traceId: string) {

@@ -12,10 +12,8 @@ export type StepState = Pick<
   heap: Record<string, HeapObject>
   changed: {
     locals: Record<string, string[]>
-    // sequence: absolute index; set, mapping: position in items or entries; record: field name; sparse: cell index
     cells: Record<string, string[]>
   }
-  // values before the line ran: the previous step's innermost and global frames, old sequence cells
   before: {
     scope: Record<string, Value>
     cells: Record<string, Record<string, Value>>
@@ -26,7 +24,7 @@ export type StepState = Pick<
 
 export type Base = { frames: Map<string, Frame>; heap: Map<string, HeapObject> }
 
-const cacheSize = 200 // §9.6
+const cacheSize = 200
 
 export function same(a: unknown, b: unknown): boolean {
   if (a === b) return true

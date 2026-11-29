@@ -38,7 +38,6 @@ func main() {
 }
 
 func run(args []string) error {
-	// threads count toward the box's 32 pids and a fork bomb can take the rest; one P keeps the shim to the threads it starts with
 	runtime.GOMAXPROCS(1)
 	var readers, writers [3]*os.File
 	for i := range readers {
@@ -54,14 +53,12 @@ func run(args []string) error {
 	cmd.Stderr = writers[1]
 	cmd.ExtraFiles = writers[2:]
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	// the program inherits 1000, so the oom killer takes it before the shim and the exit frame survives
 	if err := setOOMScore("1000"); err != nil {
 		return err
 	}
 	if err := cmd.Start(); err != nil {
 		return fmt.Errorf("start %s: %w", args[0], err)
 	}
-	// lowering back to 0 needs no capability: 0 is the floor the shim started with
 	if err := setOOMScore("0"); err != nil {
 		return err
 	}
@@ -79,7 +76,6 @@ func run(args []string) error {
 	if err := cmd.Wait(); err != nil && !errors.As(err, &exitErr) {
 		return fmt.Errorf("wait %s: %w", args[0], err)
 	}
-	// stragglers in the group would hold the pipes open
 	if err := syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL); err != nil && !errors.Is(err, syscall.ESRCH) {
 		return fmt.Errorf("kill process group: %w", err)
 	}
@@ -102,10 +98,10 @@ func setOOMScore(adj string) error {
 }
 
 func forward(out *shim.Writer, pipes [3]*os.File) error {
-	defer runtime.KeepAlive(pipes) // a collected os.File closes its fd; the loop holds only the numbers
+	defer runtime.KeepAlive(pipes)
 	var fds [3]unix.PollFd
 	for i, p := range pipes {
-		fd := int(p.Fd()) // Fd switches the pipe to blocking reads
+		fd := int(p.Fd())
 		if err := unix.SetNonblock(fd, true); err != nil {
 			return fmt.Errorf("set nonblock: %w", err)
 		}
@@ -122,10 +118,9 @@ func forward(out *shim.Writer, pipes [3]*os.File) error {
 		if err != nil {
 			return fmt.Errorf("poll: %w", err)
 		}
-		// count fd 3, then drain fd 1/2 => output written before those bytes is waiting already; a tracer that holds the program until fd 3 empties lets none in after them (§10.1)
 		unread := 0
 		if wire.Fd >= 0 {
-			unread, err = unix.IoctlGetInt(int(wire.Fd), unix.TIOCINQ) // linux's name for FIONREAD
+			unread, err = unix.IoctlGetInt(int(wire.Fd), unix.TIOCINQ)
 			if err != nil {
 				return fmt.Errorf("count stream %d: %w", shim.Wire, err)
 			}

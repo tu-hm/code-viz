@@ -27,7 +27,6 @@ const colors: Record<Placed['kind'], string> = {
   change: 'text-foreground',
 }
 
-// crowded => one marker per markerPx slot, by kind order, so markers never overlap
 function place(events: [Placed['kind'], number[]][], stepCount: number, width: number) {
   const last = stepCount - 1
   const slots = width > 0 ? Math.max(1, Math.floor(width / markerPx)) : Infinity

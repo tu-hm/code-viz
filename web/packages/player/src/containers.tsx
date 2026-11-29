@@ -32,7 +32,6 @@ function compare(a: Value, b: Value, look: Look) {
   return x.length - y.length
 }
 
-// heap order puts the top first; the rest sort the same way when the comparator is < or >
 function readingOrder(items: Item[], look: Look) {
   const [top, ...rest] = items
   if (top === undefined) return { sorted: items, readable: true }
@@ -141,7 +140,6 @@ export function ContainerView({
   const recorded = object.items ?? []
   const more = (object.length ?? recorded.length) - recorded.length
   const changed = look.highlight ? (look.changed[id] ?? []) : []
-  // a pop at the front moves every item down one => every index differs, nothing new to point at
   const shifted = recorded.length > 1 && recorded.every((_, i) => changed.includes(String(i)))
   const items = recorded.map((value, index) => ({
     value,

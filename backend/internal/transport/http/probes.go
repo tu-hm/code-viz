@@ -6,8 +6,6 @@ import (
 	"net/http"
 )
 
-// HandleProbes registers GET /healthz and GET /readyz on mux. /readyz fails
-// once stopping is closed or while ready returns an error.
 func HandleProbes(mux *http.ServeMux, stopping <-chan struct{}, ready func(context.Context) error) {
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)

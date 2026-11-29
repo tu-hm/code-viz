@@ -29,7 +29,6 @@ function pair(range: number[]): [number, number] {
   return [from, to]
 }
 
-// openapi-fetch's types turn captureRanges' pairs into number[]; the player's keep them as tuples
 function toManifest(trace: ApiManifest): Manifest {
   const { captureRanges, ...options } = trace.header.options
   const pairs =
@@ -87,7 +86,6 @@ function Completed({
   onGoToLine: GoToLine
 }) {
   const { id, build } = visualization
-  // useSession starts over on a new source object
   const source = useMemo(
     () => ({ manifest: toManifest(trace), refresh: () => freshManifest(id) }),
     [id, trace],

@@ -9,7 +9,6 @@ function fits(value: bigint, width: number) {
   return value >= 0n ? value < top : value >= -(top >> 1n)
 }
 
-// React Compiler can't lower a BigInt literal, so the bit math stays out of the component
 function bitsOf(value: string, width: number | null) {
   const big = BigInt(value)
   const w = width ?? widths.find((x) => fits(big, x)) ?? 64

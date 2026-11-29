@@ -16,7 +16,6 @@ const (
 	txJitter = 10 * time.Millisecond
 )
 
-// InTx runs fn in a transaction and commits it. On a deadlock (1213) or lock wait timeout (1205) it rolls back and runs fn again, up to 3 tries in all (§7.13.4).
 func InTx(ctx context.Context, db *sql.DB, fn func(tx *sql.Tx) error) error {
 	var err error
 	for try := range txTries {

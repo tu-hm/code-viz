@@ -31,7 +31,6 @@ export type LoadedTrace = NarratedTrace & {
 type Session =
   { status: 'loading' } | ({ status: 'ready' } & LoadedTrace) | { status: 'failed'; error: unknown }
 
-// worker sends a fresh copy => keep unchanged objects, so memoized cards and frames skip them
 function reuse(prev: StepState | null, next: StepState): StepState {
   if (prev === null) return next
   const heap: StepState['heap'] = {}

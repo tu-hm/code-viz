@@ -5,7 +5,7 @@ import gdb
 from heap import fill, new_snap
 from values import local, ours, type_name, variable
 
-MAX_FRAMES = 100  # innermost, besides the globals frame; the core keeps the same (§11)
+MAX_FRAMES = 100
 
 
 def step(event, line, prev_line, stack, heap, error=None):
@@ -57,7 +57,6 @@ def local_values(frame, line, snap, scope, again):
 
     out = []
     for block, k in reversed(list(zip(blocks, keys))):
-        # gdb lists a function's own block in declaration order, nested blocks in hash order
         syms = block if block.function is not None else sorted(block, key=lambda s: (s.line, s.name))
         for sym in syms:
             if not (sym.is_variable or sym.is_argument) or (not sym.is_argument and sym.line > line):
@@ -81,7 +80,6 @@ def frame_kind(frame):
     while block.function is None:
         block = block.superblock
     args = [s.name for s in block if s.is_argument]
-    # gcc names a lambda's object parameter __closure
     if "__closure" in args:
         return "lambda"
     if "this" in args:
@@ -92,7 +90,6 @@ def frame_kind(frame):
 def frame_name(frame, kind):
     if kind == "lambda":
         return "<lambda>"
-    # gdb 14 keeps the parameter list of an abi-tagged name: make_str[abi:cxx11](int)
     return frame.name().split("[abi:")[0]
 
 
@@ -100,7 +97,6 @@ def result_in_memory(frame, returns):
     arch = frame.architecture()
     if arch.name() != "aarch64" or returns.strip_typedefs().code not in (gdb.TYPE_CODE_STRUCT, gdb.TYPE_CODE_UNION):
         return False
-    # aapcs64 result address in x8 isn't kept, gdb 14 reads x8 at return; gcc -O0 saves it iff result in memory
     start = int(frame.function().value().address)
     prologue = arch.disassemble(start, gdb.find_pc_line(start).last)
     return any(re.search(r"\bx8\b", insn["asm"]) for insn in prologue)

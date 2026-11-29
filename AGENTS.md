@@ -2,7 +2,7 @@
 
 Code visualizer: run a user's Python or C++ program once in a sandbox, record each step as a trace, replay it in the browser. This file covers the backend: Go (`cmd/`, `internal/`), tracers (`adapters/`), contracts (`api/`, `schema/`) and SQL. The frontend rules are in [web/AGENTS.md](web/AGENTS.md).
 
-The spec is [plans/code-visualizer-spec_2.md](plans/code-visualizer-spec_2.md); every `§` and `D` number below points into it. Backend tasks: [plans/tasks/backend/](plans/tasks/backend/). Architecture, guides and conventions: [docs/](docs/README.md). Decisions made while building that the spec and code don't record, frontend and backend: [memory/](memory/README.md).
+Every `§` and `D` number below names a section or decision of the product spec. The spec is no longer in the tree: read it from git history with `git log --diff-filter=D --name-only -- plans/`. Architecture, guides and conventions: [docs/](docs/README.md). Decisions made while building that the spec and code don't record, frontend and backend: [memory/](memory/README.md).
 
 ## Commands
 
@@ -201,8 +201,8 @@ A commit message is one line in [Conventional Commits 1.0.0](https://www.convent
 <type>(<scope>)!: <description>
 ```
 
-- **Type**, lowercase: `feat` (behavior a user or caller sees), `fix` (bug fix), `docs` (spec, plans, guides, AGENTS.md), `test`, `refactor` (no behavior change), `perf`, `build` (Makefile, go.mod, Dockerfiles, generated code), `ci`, `chore`, `revert`.
-- **Scope**, optional: the Go package or area the change lives in, such as `tracecore`, `schema`, `mysql`, `vizd` or `plans`. Leave it out when the change spans several areas.
+- **Type**, lowercase: `feat` (behavior a user or caller sees), `fix` (bug fix), `docs` (guides, memory, AGENTS.md), `test`, `refactor` (no behavior change), `perf`, `build` (Makefile, go.mod, Dockerfiles, generated code), `ci`, `chore`, `revert`.
+- **Scope**, optional: the Go package or area the change lives in, such as `tracecore`, `schema`, `mysql`, `vizd` or `memory`. Leave it out when the change spans several areas.
 - **Description**: imperative, lowercase, no trailing period, states the outcome. Keep the whole line within 72 characters. `fix(mysql): stop job writes after the lease is lost`, not `fix: added leased_by check`.
 - **Breaking change**: put `!` before the colon. Here that means a change to `api/openapi.yaml` or `schema/*.json` that existing clients or stored traces cannot read.
 - One logical change per commit. If a commit fits two types, split it into two commits.

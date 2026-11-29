@@ -15,27 +15,24 @@ import (
 )
 
 const (
-	version    = "1.2" // trace format v1.2 (D24): error kinds and values (§19.6)
-	chunkSteps = 250   // D2; a multiple of keyframeInterval, so every chunk starts on a keyframe
+	version    = "1.2"
+	chunkSteps = 250
 )
 
-// Outcome mirrors ports.Exit: how Box.Run ended.
 type Outcome struct {
 	Code        int
-	Signal      int // Linux signal number; 0 when no signal ended the program
+	Signal      int
 	TimedOut    bool
 	OutOfMemory bool
 }
 
-// Result is a finished trace.
 type Result struct {
 	Header Header
 	Steps  []trace.Step
-	Tail   []byte     // output after the last step, stored as tail.txt.gz (§19.9.5): past the step limit, or all of it without steps
-	Logs   []wire.Log // adapter log messages: internal logs only, never shown to users
+	Tail   []byte
+	Logs   []wire.Log
 }
 
-// Header is the trace document without steps (§9.1), as stored in traces.header.
 type Header struct {
 	Version  string         `json:"version"`
 	ID       string         `json:"id"`
@@ -46,16 +43,14 @@ type Header struct {
 	Encoding trace.Encoding `json:"encoding"`
 }
 
-// Chunk is one stored object of steps (§7.5).
 type Chunk struct {
 	Index    int
 	FromStep int
-	ToStep   int    // inclusive
-	Gzip     []byte // a JSON array of steps; its length is the manifest's sizeBytes
-	SHA256   string // hex, of the JSON inside Gzip: browsers undo Content-Encoding: gzip before the client can hash
+	ToStep   int
+	Gzip     []byte
+	SHA256   string
 }
 
-// Finish builds the trace after Box.Run returns, from Run's outcome and error. Run's error is expected when a writer stopped the run at a limit; any other error is returned as is.
 func (r *Recorder) Finish(out Outcome, runErr error) (*Result, error) {
 	if runErr != nil && (r.stop == nil || !errors.Is(runErr, r.stop)) {
 		return nil, runErr
@@ -100,7 +95,6 @@ func (r *Recorder) Finish(out Outcome, runErr error) (*Result, error) {
 		last.Stdout += string(r.stdout)
 		last.Stderr += string(r.stderr)
 	case len(r.stdout)+len(r.stderr) > 0:
-		// no step to hold it (a start line that never ran, a crash before main)
 		res.Tail = slices.Concat(r.stdout, r.stderr)
 	}
 
@@ -121,7 +115,7 @@ func (r *Recorder) programExit(out Outcome) trace.Exit {
 	case errors.Is(r.stop, errOutputLimit):
 		return exitOf(trace.ExitKindOutputLimit)
 	case errors.Is(r.stop, errSizeLimit):
-		return exitOf(trace.ExitKindStepLimit) // no exit kind for size_limit; step_limit is the trace-limit exit (FR-14)
+		return exitOf(trace.ExitKindStepLimit)
 	case r.exit != nil:
 		return trace.Exit{
 			Kind:    trace.ExitKind(r.exit.Kind),
@@ -151,7 +145,6 @@ func exitOf(kind trace.ExitKind) trace.Exit {
 func stepHits(steps []trace.Step) map[string]int {
 	hits := map[string]int{}
 	for _, s := range steps {
-		// a call step is the body's first line running
 		if s.Event == trace.EventLine || s.Event == trace.EventCall {
 			hits[strconv.Itoa(s.Line)]++
 		}
@@ -159,7 +152,6 @@ func stepHits(steps []trace.Step) map[string]int {
 	return hits
 }
 
-// linux numbering: the sandbox runs linux even when vizctl runs on macOS
 var signals = [...]string{
 	1: "SIGHUP", 2: "SIGINT", 3: "SIGQUIT", 4: "SIGILL", 5: "SIGTRAP", 6: "SIGABRT", 7: "SIGBUS", 8: "SIGFPE",
 	9: "SIGKILL", 10: "SIGUSR1", 11: "SIGSEGV", 12: "SIGUSR2", 13: "SIGPIPE", 14: "SIGALRM", 15: "SIGTERM",
@@ -175,7 +167,6 @@ func signalName(n int) string {
 	return "SIG" + strconv.Itoa(n)
 }
 
-// Trace returns the whole trace as one document.
 func (res *Result) Trace() trace.Trace {
 	h := res.Header
 	return trace.Trace{
@@ -190,7 +181,6 @@ func (res *Result) Trace() trace.Trace {
 	}
 }
 
-// Chunks splits the steps into gzipped chunks of 250 (D2).
 func (res *Result) Chunks() ([]Chunk, error) {
 	var chunks []Chunk
 	for from := 0; from < len(res.Steps); from += chunkSteps {
@@ -208,12 +198,10 @@ func (res *Result) Chunks() ([]Chunk, error) {
 	return chunks, nil
 }
 
-// TailGzip returns tail.txt.gz and the hex SHA-256 of the text in it.
 func (res *Result) TailGzip() ([]byte, string, error) {
 	return pack(res.Tail)
 }
 
-// pack gzips raw and hashes it before gzip: browsers undo Content-Encoding: gzip before the client can hash
 func pack(raw []byte) ([]byte, string, error) {
 	var buf bytes.Buffer
 	zw := gzip.NewWriter(&buf)

@@ -4,15 +4,14 @@ import struct
 
 import gdb
 
-from values import (MAX_DEPTH, TEMPLATE, UNREADABLE, add, address, encode, item, number, row, type_name,
-                    unpack_format, user_type)
+from values import TEMPLATE, UNREADABLE, address, encode, item, number, row, type_name, unpack_format, user_type
 
-MAX_ITEMS = 100  # per container read item by item; at 1,000 a map through the printers took 13.5 s per 1,000 steps
-SPARSE_MIN = 64  # longer arrays of scalars go sparse (§19.9.1)
-WINDOW = 1000  # cells a window-only sequence keeps (§11 items per container)
-MAX_ARRAY_BYTES = 4 << 20  # whole reads per array, else window only (§19.9.1)
-MAX_READ_BYTES = 16 << 20  # whole reads per step (§19.9.1)
-MAX_SUMMARY = 200  # opaque text, as python cuts repr (§10.3)
+MAX_ITEMS = 100
+SPARSE_MIN = 64
+WINDOW = 1000
+MAX_ARRAY_BYTES = 4 << 20
+MAX_READ_BYTES = 16 << 20
+MAX_SUMMARY = 200
 
 
 def new_snap():
@@ -56,7 +55,6 @@ def heap_object(key, value, snap, depth):
 def fields(value, t, snap, depth):
     out = []
     for f in t.fields():
-        # static members have no bitpos
         if f.artificial or not hasattr(f, "bitpos"):
             continue
         if f.is_base_class and user_type(f.type) or f.name is None:
@@ -70,7 +68,6 @@ def fields(value, t, snap, depth):
 
 
 def checked_length(n):
-    # a dangling or uninitialised container reads garbage
     if not 0 <= n < 1 << 32:
         raise ValueError("length %d" % n)
     return n
@@ -98,7 +95,6 @@ def contiguous(base, addr, elem, length, head, span, snap, depth):
         whole = length * size <= MAX_ARRAY_BYTES and snap["read"] + length * size <= MAX_READ_BYTES
         start, n = (0, length) if whole else window(span, length, WINDOW)
         snap["read"] += n * size
-        # one read per array per step, diffed when the step is sent: 200k ints 0.1 ms (S6)
         raw = gdb.selected_inferior().read_memory(addr + start * size, n * size).tobytes()
         return dict(head, kind="sequence", length=length, read=(t, raw, start, span))
     start, n = (0, length) if length <= MAX_ITEMS else window(span, length, MAX_ITEMS)
@@ -125,14 +121,12 @@ def scalars(addr, elem, n):
     fmt = unpack_format(t)
     if fmt is None or addr is None:
         return None
-    # one read per array, not one gdb.Value per item: 100 ints 0.13 ms => 0.02 ms
     raw = gdb.selected_inferior().read_memory(addr, n * t.sizeof)
     return [number(t, x) for x in struct.unpack("=%d%s" % (n, fmt), raw)]
 
 
 def bits(addr, n):
     raw = gdb.selected_inferior().read_memory(addr, (n + 7) // 8).tobytes() if n else b""
-    # little-endian words: bit i is in byte i // 8
     return [{"t": "bool", "v": "true" if raw[i // 8] >> i % 8 & 1 else "false"} for i in range(n)]
 
 
@@ -182,7 +176,6 @@ def std_vector(key, value, r, snap, depth):
 
 
 def std_array(key, value, r, snap, depth):
-    # array<T, 0> holds an empty struct, not a T[0]
     if int(value.type.strip_typedefs().template_argument(1)) == 0:
         return dict(sequence([], 0), fixed=True)
     return c_array(key, value["_M_elems"], snap, depth)
@@ -190,7 +183,6 @@ def std_array(key, value, r, snap, depth):
 
 def std_bitset(key, value, r, snap, depth):
     length = int(value.type.strip_typedefs().template_argument(0))
-    # bitset<0> has no _M_w
     items = bits(int(value["_M_w"].address), min(length, MAX_ITEMS)) if length else []
     return dict(sequence(items, length), fixed=True)
 

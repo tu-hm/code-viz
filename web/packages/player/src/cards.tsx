@@ -35,8 +35,8 @@ export type CardProps = {
   layoutGraph?: LayoutGraph
 }
 
-const drawnCells = 100 // FR-11: draw the first 100
-const drawnSparse = 16 // §19.4.2 window, until FE-08 lets it move
+const drawnCells = 100
+const drawnSparse = 16
 const shownReferrers = 6
 
 const cellClass =
@@ -61,7 +61,6 @@ function Card({
   const { id, referrers, unreachable } = card
   const more = referrers.length - shownReferrers
   return (
-    // content-visibility: offscreen cards skip layout, synthetic-5000 8.1 => 4.0 ms p50
     <article
       aria-labelledby={titleId}
       data-card={id}
@@ -550,7 +549,6 @@ function sameCard(a: CardProps, b: CardProps) {
   )
 }
 
-// memo: synthetic-5000 re-rendered 500 cards a step, keydown to DOM 16.5 => 8.1 ms p50 (prod build)
 export const HeapCard = memo(function HeapCard(props: CardProps) {
   const { kind } = props.card.object
   const Shown = isKind(kind) ? cards[kind] : OpaqueCard

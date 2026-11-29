@@ -11,7 +11,7 @@ Not here:
 - Product behavior a user sees. The spec decides it; when the spec is silent, ask (AGENTS.md, "How to work").
 - Changes to a locked decision (D1–D25). Those go in the spec change log (§0.3) with evidence.
 - What the code, a doc or a commit message already says. Link to it instead.
-- Task status. That's [plans/tasks/STATUS.md](../plans/tasks/STATUS.md).
+- Task status.
 
 ## How to use it
 

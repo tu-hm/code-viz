@@ -41,7 +41,6 @@ export function createWorkerApi() {
 
   return {
     openFile: (file: FileSource) => open(file),
-    // Comlink proxies a function only as a top-level argument, so refresh can't ride inside source
     openManifest: (manifest: Manifest, refresh: () => Promise<Manifest>) =>
       open({ manifest, refresh }),
     step(k: number) {

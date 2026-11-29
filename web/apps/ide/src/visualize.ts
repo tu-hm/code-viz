@@ -17,7 +17,6 @@ export function isFinal(v: Visualization) {
   return finalStatuses.includes(v.status)
 }
 
-// fetch rejects with a TypeError when the request never got an answer
 function isNetworkError(e: unknown) {
   return e instanceof TypeError
 }
@@ -45,7 +44,6 @@ export function visualizationQuery(created: Visualization) {
       return v
     },
     initialData: created,
-    // 1 + 2 + 4 + 8 + 16 + 30 s: outlasts an API restart
     retry: (failures, e) =>
       failures < 6 && (isNetworkError(e) || (isApiError(e) && [502, 503, 504].includes(e.status))),
     retryDelay,
@@ -56,7 +54,6 @@ export type Run = {
   key: string
   request: CreateRequest
   language: Language
-  // settles once; null when the create failed, which the mutation shows
   created: Promise<Visualization | null>
 }
 
@@ -73,7 +70,6 @@ export function useRun() {
   const queryClient = useQueryClient()
   const create = useMutation({
     mutationFn: ({ request, key }: Omit<Run, 'created'>) => createVisualization(request, key),
-    // same Idempotency-Key on every attempt => a retry never makes a second visualization
     retry: (failures, e) => failures < 3 && isNetworkError(e),
     retryDelay,
   })
@@ -93,7 +89,6 @@ export function useRun() {
       const created = create.mutateAsync(next).catch(() => null)
       setRun({ ...next, created })
     },
-    // same Idempotency-Key: if the refused create made a visualization after all, the API returns it
     retry: () => {
       if (run === null) return
       const { key, request, language } = run

@@ -71,7 +71,6 @@ export function setLanguage(view: EditorView, extension: Extension) {
   view.dispatch({ effects: language.reconfigure(extension) })
 }
 
-// codemirror re-measures line heights on a theme change, not when --code-font-size changes
 const sizeThemes = new Map(
   fontSizes.map((size) => [size, EditorView.theme({ '&': { fontSize: 'var(--code-font-size)' } })]),
 )
@@ -117,7 +116,6 @@ const lines = latest<Lines>(setLines, {
   breakpoints: [],
 })
 const hovered = latest(showHits, null)
-// a click focuses and moves the caret too => only a keyboard caret shows its line's share
 const caret = StateField.define({
   create: () => ({ focused: false, keyboard: true }),
   update(value, tr) {

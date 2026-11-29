@@ -12,7 +12,6 @@ CREATE TABLE jobs (
   created_at   DATETIME(6)  NOT NULL,
   updated_at   DATETIME(6)  NOT NULL,
   PRIMARY KEY (id),
-  -- DESC matches claim ORDER BY; ASC => filesort, claim locks every queued row
   KEY claim_idx (queue, status, priority DESC, run_after, id),
   KEY lease_idx (status, leased_until),
   KEY trace_idx (trace_id),

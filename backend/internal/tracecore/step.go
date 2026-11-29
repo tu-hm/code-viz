@@ -12,12 +12,12 @@ import (
 	"github.com/tu-hm/code-viz/backend/internal/gen/wire"
 )
 
-const keyframeInterval = 50 // D2
+const keyframeInterval = 50
 
 type snapshotJSON struct {
 	frames  map[string][]byte
 	heap    map[string][]byte
-	objects []string // heap ids in order of first appearance
+	objects []string
 }
 
 func (r *Recorder) step(s wire.Step) error {
@@ -103,7 +103,6 @@ func (r *Recorder) step(s wire.Step) error {
 		case st.Keyframe || !had || !bytes.Equal(b, prev):
 			st.Heap[id] = owned(obj)
 		case seqs[id] != nil:
-			// same header => the previous step showed this native's last message, which changed is relative to
 			if p := seqs[id].patch(obj); len(p) > 0 {
 				st.Heap[id] = trace.HeapObject{Kind: obj.Kind, Type: obj.Type, Length: obj.Length, Patch: p}
 			}
@@ -136,8 +135,8 @@ func (r *Recorder) step(s wire.Step) error {
 type mapper struct {
 	r     *Recorder
 	heap  map[string]trace.HeapObject
-	seen  map[string]string // native id => oN, only objects kept in this step
-	order []string          // oN in order of first appearance
+	seen  map[string]string
+	order []string
 	queue []string
 }
 
@@ -189,7 +188,6 @@ func showInternals(o trace.Options) bool {
 	return o.ShowInternals != nil && *o.ShowInternals
 }
 
-// required pointers can be nil: encoding/json matches keys case-insensitively, so "ID":null overwrites a validated "id"
 func (m *mapper) value(v trace.Value) (trace.Value, error) {
 	switch v.T {
 	case trace.ValueTRef:
@@ -225,7 +223,7 @@ func (m *mapper) value(v trace.Value) (trace.Value, error) {
 		if n <= m.r.cfg.Limits.StringChars {
 			return v, nil
 		}
-		cut, truncated := strings.Clone(firstRunes(*v.V, m.r.cfg.Limits.StringChars)), true // clone: a substring pins the whole decoded string
+		cut, truncated := strings.Clone(firstRunes(*v.V, m.r.cfg.Limits.StringChars)), true
 		v.V, v.Truncated = &cut, &truncated
 		if v.Len == nil {
 			v.Len = &n
@@ -244,7 +242,6 @@ func firstRunes(s string, n int) string {
 	return s
 }
 
-// ref returns the trace id of the object a value points to, and whether the object is kept in this step.
 func (m *mapper) ref(native string) (string, bool, error) {
 	if id, ok := m.seen[native]; ok {
 		return id, true, nil
@@ -266,7 +263,6 @@ func (m *mapper) ref(native string) (string, bool, error) {
 	return id, true, nil
 }
 
-// nil reads => nil access, not empty: the adapter didn't record them, so the player infers (§19.9.2)
 func (m *mapper) access(reads []wire.StepReadsElem, heap map[string]trace.HeapObject) ([]trace.Access, error) {
 	if reads == nil {
 		return nil, nil
@@ -303,7 +299,6 @@ func (m *mapper) access(reads []wire.StepReadsElem, heap map[string]trace.HeapOb
 
 func (m *mapper) object(o trace.HeapObject) (trace.HeapObject, error) {
 	lim, truncated := m.r.cfg.Limits.Items, true
-	// clone: a cut slice pins every decoded item
 	if len(o.Items) > lim {
 		o.Items, o.Truncated = slices.Clone(o.Items[:lim]), &truncated
 	}

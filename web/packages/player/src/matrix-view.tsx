@@ -14,7 +14,6 @@ function numeric(v: Value) {
 
 const field = 'h-8 rounded-lg border border-input bg-background px-2 font-mono text-base sm:text-sm'
 
-// a string one shorter than its side labels from index 1: dp[0] is the empty prefix
 function charAt(chars: string[] | undefined, size: number, i: number) {
   if (chars === undefined) return null
   return chars[i - (size - chars.length)] ?? ''

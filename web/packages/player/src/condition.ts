@@ -1,6 +1,5 @@
 import type { Value } from './gen/trace.ts'
 
-// loosest first
 const levels = [
   ['||'],
   ['&&'],
@@ -251,7 +250,6 @@ function num(expr: Expr, scope: Scope): Num | null {
   }
 }
 
-// a name out of scope, an index past the end or a division by zero => false at that step
 export function holds(expr: Expr, scope: Scope) {
   const n = num(expr, scope)
   return n !== null && truth(n) === 1n

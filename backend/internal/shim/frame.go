@@ -1,4 +1,3 @@
-// Package shim is the frame format viz-shim writes to its stdout: a 1-byte stream id, a 4-byte big-endian length, then the payload.
 package shim
 
 import (
@@ -12,11 +11,10 @@ import (
 const (
 	Stdout byte = 1
 	Stderr byte = 2
-	Wire   byte = 3 // fd 3
-	Exit   byte = 4 // payload: exit code, then signal, big-endian uint32 each
+	Wire   byte = 3
+	Exit   byte = 4
 )
 
-// MaxPayload is the largest payload a frame carries.
 const MaxPayload = 64 << 10
 
 const (
@@ -26,7 +24,6 @@ const (
 	maxSignal = 64
 )
 
-// Writer writes frames. It is safe for concurrent use.
 type Writer struct {
 	mu sync.Mutex
 	w  io.Writer
@@ -36,7 +33,6 @@ func NewWriter(w io.Writer) *Writer {
 	return &Writer{w: w}
 }
 
-// Write writes p as one frame on stream. p must be at most MaxPayload bytes.
 func (w *Writer) Write(stream byte, p []byte) error {
 	var hdr [headerLen]byte
 	hdr[0] = stream
@@ -57,15 +53,13 @@ func (w *Writer) WriteExit(code, signal int) error {
 	return w.Write(Exit, p[:])
 }
 
-// Frame is one decoded frame. The next call to Next reuses Data.
 type Frame struct {
 	Stream byte
 	Data   []byte
-	Code   int // Exit frames only
-	Signal int // Exit frames only
+	Code   int
+	Signal int
 }
 
-// Reader decodes frames from an untrusted stream.
 type Reader struct {
 	r   io.Reader
 	hdr [headerLen]byte
@@ -76,7 +70,6 @@ func NewReader(r io.Reader) *Reader {
 	return &Reader{r: r, buf: make([]byte, MaxPayload)}
 }
 
-// Next returns the next frame, or io.EOF at a clean end of the stream.
 func (r *Reader) Next() (Frame, error) {
 	if _, err := io.ReadFull(r.r, r.hdr[:]); err != nil {
 		return Frame{}, err
@@ -111,8 +104,6 @@ func (r *Reader) Next() (Frame, error) {
 	return Frame{Stream: Exit, Code: int(code), Signal: int(signal)}, nil
 }
 
-// Demux copies frames from r to stdout, stderr and wire until the exit frame, and returns that frame.
-// It stops at the first writer error and returns it wrapped.
 func Demux(r io.Reader, stdout, stderr, wire io.Writer) (Frame, error) {
 	writers := map[byte]io.Writer{Stdout: stdout, Stderr: stderr, Wire: wire}
 	frames := NewReader(r)

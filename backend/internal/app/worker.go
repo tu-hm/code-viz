@@ -24,21 +24,20 @@ import (
 )
 
 const (
-	idlePoll       = 200 * time.Millisecond // §7.13.2
+	idlePoll       = 200 * time.Millisecond
 	idleBackoff    = time.Second
-	backoffAfter   = 10 // empty claims in a row
+	backoffAfter   = 10
 	leaseCheck     = time.Second
-	drainTimeout   = 25 * time.Second // §13
-	jobDeadline    = 30 * time.Second // §7.7: sandbox start, build and trace
-	wallTime       = 15 * time.Second // §11: build and trace
-	leaseTime      = 45 * time.Second // upload and Complete finish inside the lease (§7.13.2)
-	cleanupTimeout = 10 * time.Second // box Close and the last write, after the job's ctx is done
-	memory         = 256 << 20        // §11
+	drainTimeout   = 25 * time.Second
+	jobDeadline    = 30 * time.Second
+	wallTime       = 15 * time.Second
+	leaseTime      = 45 * time.Second
+	cleanupTimeout = 10 * time.Second
+	memory         = 256 << 20
 )
 
-// Worker claims trace jobs and runs them one at a time (§7.7, §7.9). Every field is required.
 type Worker struct {
-	Name     string // leased_by; unique per process, or a stalled worker writes under its successor's lease
+	Name     string
 	Queue    ports.JobQueue
 	Adapters ports.Adapters
 	Sandbox  ports.Sandbox
@@ -56,7 +55,6 @@ type chore struct {
 	last  time.Time
 }
 
-// Run claims and runs jobs until ctx is done. Then it stops claiming, gives the running job 25 s to finish, and requeues it after that (§7.8).
 func (w *Worker) Run(ctx context.Context) {
 	jobs, cancelJobs := context.WithCancel(context.WithoutCancel(ctx))
 	defer cancelJobs()
@@ -113,7 +111,6 @@ func (w *Worker) Run(ctx context.Context) {
 	}
 }
 
-// idleDelay spreads idle workers' claims with ±20% jitter (§7.13.2).
 func idleDelay(empty int) time.Duration {
 	d := idlePoll
 	if empty >= backoffAfter {
@@ -122,8 +119,6 @@ func idleDelay(empty int) time.Duration {
 	return d*4/5 + rand.N(d*2/5) //nolint:gosec // poll jitter, not a secret
 }
 
-// run runs one job and records how it ended. ctx is canceled when a drain runs out of time.
-// The job's span joins the trace of the request that queued it.
 func (w *Worker) run(ctx context.Context, job ports.Job, claimed time.Time) {
 	l := job.Lease
 	ctx = propagation.TraceContext{}.Extract(ctx, propagation.MapCarrier{"traceparent": job.TraceParent})
@@ -155,7 +150,6 @@ func (w *Worker) run(ctx context.Context, job ports.Job, claimed time.Time) {
 	}
 }
 
-// attempt runs the job with a watcher on its lease. A lost lease cancels the job and comes back as ErrLeaseLost.
 func (w *Worker) attempt(ctx context.Context, job ports.Job, claimed time.Time) error {
 	m, ok := w.Adapters.Manifest(job.Language)
 	if !ok || !m.Enabled {
@@ -184,8 +178,6 @@ func (w *Worker) attempt(ctx context.Context, job ports.Job, claimed time.Time) 
 	return err
 }
 
-// watch checks the lease every second until ctx is done, writing progress instead when the step count moved (§7.13.3).
-// A lost lease cancels ctx, which kills the sandbox.
 func (w *Worker) watch(ctx context.Context, cancel context.CancelCauseFunc, l ports.Lease, rec *tracecore.Recorder) {
 	written := 0
 	for {
@@ -213,7 +205,6 @@ func (w *Worker) watch(ctx context.Context, cancel context.CancelCauseFunc, l po
 	}
 }
 
-// trace takes the job from claimed to completed, or to failed when the build fails (§7.7).
 func (w *Worker) trace(ctx context.Context, job ports.Job, m domain.Manifest, rec *tracecore.Recorder, claimed time.Time) error {
 	l := job.Lease
 	ctx, cancelLease := context.WithDeadline(ctx, claimed.Add(leaseTime))
@@ -337,7 +328,6 @@ func (w *Worker) trace(ctx context.Context, job ports.Job, m domain.Manifest, re
 	return nil
 }
 
-// stage starts a span for one stage of job; the func it returns ends the span and records the stage's time.
 func (w *Worker) stage(ctx context.Context, job ports.Job, name string) (context.Context, func()) {
 	ctx, span := tracer.Start(ctx, name)
 	start := w.Now()
@@ -367,8 +357,6 @@ func (w *Worker) fail(ctx context.Context, job ports.Job) {
 	w.Metrics.jobs.WithLabelValues(job.Language, "failed", string(api.FailureKindInternalError)).Inc()
 }
 
-// TraceEnv is the environment of m's trace command for opts (§10.2): the step limit, the start lines and the capture
-// ranges, then m's trace.env.
 func TraceEnv(m domain.Manifest, opts trace.Options) ([]string, error) {
 	env := []string{"VIZ_MAX_STEPS=" + strconv.Itoa(opts.MaxSteps)}
 	if len(opts.StartAtLines) > 0 {

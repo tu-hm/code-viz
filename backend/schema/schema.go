@@ -1,4 +1,3 @@
-// Package schema validates documents against the trace and wire JSON Schemas in this directory (D14).
 package schema
 
 import (
@@ -16,13 +15,11 @@ import (
 //go:embed trace.v1.schema.json wire.v1.schema.json
 var files embed.FS
 
-// Validator is safe for concurrent use.
 type Validator struct {
 	wire  *jsonschema.Schema
 	trace *jsonschema.Schema
 }
 
-// New compiles the embedded schemas.
 func New() (*Validator, error) {
 	c := jsonschema.NewCompiler()
 	ids := map[string]string{}
@@ -53,12 +50,10 @@ func New() (*Validator, error) {
 	return v, nil
 }
 
-// Wire checks one fd-3 line against wire.v1.schema.json. The error names the schema keywords that failed and never quotes the line, so it is safe to log (§7.8).
 func (v *Validator) Wire(line []byte) error {
 	return validate(v.wire, line)
 }
 
-// Trace checks a whole trace document against trace.v1.schema.json, with errors redacted like Wire.
 func (v *Validator) Trace(doc []byte) error {
 	return validate(v.trace, doc)
 }

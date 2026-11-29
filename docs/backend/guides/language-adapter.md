@@ -23,7 +23,7 @@ An adapter is everything specific to one language: a manifest, a runner image an
 
    Declare `capabilities` honestly; the UI hides what isn't supported (§10.4).
 3. **Build a runner image** that meets the requirements below. Add its `docker build` line to the `runner-images` target in `backend/Makefile`, tagged from the manifest's `image`.
-4. **Write the tracer** to the wire contract in [tracing](../architecture/tracing.md#the-wire-contract). It writes NDJSON to fd 3: `hello` first, full snapshots, `exit` last with the program's outcome. It reads stdin from `/work/stdin` (fd 0 is `/dev/null`), and it honors `VIZ_MAX_STEPS`: one marker step past the limit, then run to the end untraced (D25). It sends whole-run `lineHits` with their `lineHitsSource` in `exit` when it can count them; without them the core counts the recorded steps. With `capabilities.startAtLines` or `captureRanges`, it honors `VIZ_START_AT_LINES` and `VIZ_CAPTURE_RANGES` the way [tracing](../architecture/tracing.md#whole-run-data-and-trace-options-be-11) describes. Map the language's types to the §9.5 kinds, and use `opaque` for the rest.
+4. **Write the tracer** to the wire contract in [tracing](../architecture/tracing.md#the-wire-contract). It writes NDJSON to fd 3: `hello` first, full snapshots, `exit` last with the program's outcome. It reads stdin from `/work/stdin` (fd 0 is `/dev/null`), and it honors `VIZ_MAX_STEPS`: one marker step past the limit, then run to the end untraced (D25). It sends whole-run `lineHits` with their `lineHitsSource` in `exit` when it can count them; without them the core counts the recorded steps. With `capabilities.startAtLines` or `captureRanges`, it honors `VIZ_START_AT_LINES` and `VIZ_CAPTURE_RANGES` the way [tracing](../architecture/tracing.md#trace-options) describes. Map the language's types to the §9.5 kinds, and use `opaque` for the rest.
 5. **Add fixtures** in `backend/fixtures/<dir>/<case>/`, where `<dir>` is the adapter's directory name: the source file, plus `stdin` if it reads input. Port the shared Python and C++ programs first; the conformance suite needs at least 30 (§10.4).
 6. **Run `make golden-update`** and read every new `expected.trace.json` step by step against its source. Then run `make check`.
 
@@ -51,11 +51,11 @@ For nsjail, the image is unpacked into a directory on the node (for example with
 | Piece | Where | Detail |
 |---|---|---|
 | GCC 13.5.0 | `/usr/local`, copied from the official `gcc` image | `/usr/local/lib64` comes first in the loader path (`/etc/ld.so.conf.d/000-local-lib.conf`). Debian's own `libstdc++` is GCC 12's, too old for what GCC 13 builds |
-| GDB 14.2 | `/usr/local/bin/gdb` | Built from source in a stage on the `gcc` image, from the GNU tarball pinned by checksum, with Python and without debuginfod. Bookworm ships GDB 13 |
+| GDB 14.2 | `/usr/local/bin/gdb` | Built from source in a stage on the `gcc` image, from the GNU tarball pinned by checksum, with Python and without debuginfod, sim, NLS or libctf. `make` runs one job per GiB of available memory, at most one per core. Bookworm ships GDB 13 |
 | Pretty printers | `/usr/local/share/gdb/auto-load/usr/local/lib64/` | libstdc++ installs them next to the library, but GDB's default `auto-load safe-path` refuses `/usr/local/lib64`. Under GDB's data directory they load with `-nx` |
 | Precompiled headers | `bits/stdc++.h.gch/checks-off.gch` and `checks-on.gch` | GCC tries every file in a `.gch` directory and uses the first one built with compatible flags. `_GLIBCXX_DEBUG` is defined in one and not the other, so each build matches exactly one |
-| `flush_init.cpp`, `trace.py`, `viz-shim` | `/opt/viz/` | `flush_init.cpp` and `trace.py` are copied in the last layer, after the precompiled headers, so editing the tracer doesn't rebuild them |
-| `reads.o` | `/opt/viz/` | The read hooks every instrumented load calls ([tracing](../architecture/tracing.md#reads-1)), compiled from `adapters/cpp/reads.cpp` at `-O2` without the sanitizer in the last layer. The build links it like `flush_init.cpp` |
+| `flush_init.cpp`, `*.py`, `viz-shim` | `/opt/viz/` | Copied in the last layers, after the precompiled headers, so editing the tracer or the shim doesn't rebuild them |
+| `reads.o` | `/opt/viz/` | The read hooks every instrumented load calls ([tracing](../architecture/tracing.md#c-reads)), compiled from `adapters/cpp/reads.cpp` at `-O2` without the sanitizer in the last layer. The build links it like `flush_init.cpp` |
 
 **The PCH flags must match the manifest's.** The `flags` line in the Dockerfile is `build.cmd` without its files and `-o`; `checks-on.gch` adds `build.safetyFlags`. GCC checks only two things when it picks a PCH: whether debug info is on, and macros the header tests, such as `_GLIBCXX_DEBUG`, or `__SANITIZE_ADDRESS__`, which `-fsanitize=kernel-address` defines. A PCH built with another `-O`, `-f…`, `-W…` or `--coverage` is used without a word, so a flag changed on one side only goes unnoticed. After changing either side, check that each build still uses its own PCH: `-H` prints `!` before the PCH GCC used and `x` before one it rejected.
 
@@ -88,4 +88,4 @@ Only the hook half of `tracer.py` changes: the event plumbing, the counter after
 - **Callbacks get no frame.** Take it from `sys._getframe(1)`.
 - **Bump `ADAPTER`** from `py-settrace/0.1.0`.
 
-Spike S2 found identical step streams and line hits under both hooks, so the goldens shouldn't move. If one does, find out why before you update it. Details and numbers are in the [S2 report](../../../plans/spikes/s2-python-hook.md).
+Spike S2 found identical step streams and line hits under both hooks, so the goldens shouldn't move. If one does, find out why before you update it.

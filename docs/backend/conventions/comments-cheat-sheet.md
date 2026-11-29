@@ -197,4 +197,4 @@ Target for CRUD, glue, handlers, tests, config and refactors: exactly 0.
 
 ## Scope
 
-Source code only: Go, Python tracers, SQL, Dockerfiles, Makefile. Commit messages, PR descriptions, `docs/` and `plans/` are written in normal prose.
+Source code only: Go, Python tracers, SQL, Dockerfiles, Makefile. Commit messages, PR descriptions, and `docs/` are written in normal prose.

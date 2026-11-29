@@ -12,7 +12,6 @@ function Excerpt({ lines, line, column }: { lines: string[]; line: number; colum
   const next = lines[line]
   const width = String(next === undefined ? line : line + 1).length
   const gutter = (n: number | '') => String(n).padStart(width)
-  // tabs stay tabs, so the caret lines up under them
   const caret = text.slice(0, column - 1).replace(/[^\t]/g, ' ') + '^'
   return (
     <pre className="overflow-x-auto rounded-xl bg-muted px-3 py-2 font-mono text-xs leading-5">

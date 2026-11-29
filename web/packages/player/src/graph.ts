@@ -3,7 +3,6 @@ import { apply, type Base } from './engine.ts'
 import type { Formatter } from './format.ts'
 import type { HeapObject, Step, Value } from './gen/trace.ts'
 
-// since, until: the steps a first-visit edge holds, until null => to the end
 export type Edge = {
   from: number
   to: number
@@ -16,18 +15,14 @@ export type GraphShape = {
   source: 'adjacency' | 'edges' | 'parents'
   size: number
   edges: Edge[]
-  // objects drawn inside the graph, which fold away like a matrix's rows
   rows: string[]
 }
 
 export type GraphRequest = {
   id: string
   kind: GraphKind
-  // null => undirected when every edge the trace ever holds is there both ways
   undirected: boolean | null
-  // null => every node the graph ever has; else these only (the 2-hop view of a big graph)
   nodes: number[] | null
-  // set => tree of first visits: colour marks a node visited, names index the list (u in adj[u])
   visits: { colour: string; names: string[] } | null
 }
 
@@ -37,15 +32,13 @@ export type GraphLayout = {
   width: number
   height: number
   nodes: Record<number, Point>
-  // key: from>to, or min-max when undirected
   edges: Record<string, [number, number]>
-  // first-visit trees: when each edge holds, by key
   spans: Record<string, [number, number | null]> | null
 }
 
 type Heap = (id: string) => HeapObject | undefined
 
-const adjacencyNames = new Set(['adj', 'g', 'graph']) // §19.4
+const adjacencyNames = new Set(['adj', 'g', 'graph'])
 const parentNames = new Set(['par', 'parent', 'p', 'fa'])
 const maxEdgeListNode = 1_000_000
 export const nodeWidth = 44
@@ -107,7 +100,6 @@ function edgeList(o: HeapObject, heap: Heap, format: Formatter): GraphShape | nu
   return { source: 'edges', size, edges, rows }
 }
 
-// sparse default cell, or a dense array of one value => no parent: a zeroed par[] isn't all under 0
 function parents(o: HeapObject): GraphShape | null {
   if (o.kind !== 'sequence') return null
   const size = o.length ?? 0
@@ -132,7 +124,6 @@ export function graphShape(kind: GraphKind, o: HeapObject, heap: Heap, format: F
   return adjacency(o, heap, format) ?? edgeList(o, heap, format)
 }
 
-// what the card offers, from the shape and the names it goes by (§19.4)
 export function suggestedGraph(
   o: HeapObject,
   names: string[],
@@ -177,7 +168,6 @@ function cellsOf(o: HeapObject): [number, Value][] {
   return (o.items ?? []).map((v, i) => [(o.window?.start ?? 0) + i, v])
 }
 
-// what every cell held the last time they all held one value: -1 after fill(dist, ..., -1), false for a zeroed vis[]
 async function unvisitedValue(steps: Step[], colour: string, format: Formatter) {
   const walk: Base = { frames: new Map(), heap: new Map() }
   let last: HeapObject | undefined
@@ -198,7 +188,6 @@ async function unvisitedValue(steps: Step[], colour: string, format: Formatter) 
   return value
 }
 
-// visited: colour cell leaves the unvisited value; parent: nearest frame's index variable naming a neighbour
 export async function firstVisits(
   steps: Step[],
   id: string,
@@ -259,7 +248,6 @@ export async function firstVisits(
   return { nodes: [...nodes].sort((a, b) => a - b), edges }
 }
 
-// every node and edge the object has at any step, so the layout never moves between steps
 export async function graphUnion(steps: Step[], id: string, kind: GraphKind, format: Formatter) {
   const walk: Base = { frames: new Map(), heap: new Map() }
   const nodes = new Set<number>()
@@ -278,7 +266,6 @@ export async function graphUnion(steps: Step[], id: string, kind: GraphKind, for
   return { nodes: [...nodes].sort((a, b) => a - b), edges: [...edges.values()] }
 }
 
-// BFS level over edges taken both ways, from the lowest node of each component
 export function levels(nodes: number[], edges: Edge[]) {
   const next = new Map<number, number[]>(nodes.map((n) => [n, []]))
   for (const e of edges) {
@@ -312,7 +299,6 @@ export async function layoutGraph(
   const once = new Map(edges.map((e) => [edgeKey(e.from, e.to, undirected), e]))
   const drawn = [...once.values()].filter((e) => shown.has(e.from) && shown.has(e.to))
   const level = levels(nodes, drawn)
-  // layered layout needs downward edges: same level => lower index first
   const down = (e: Edge) => {
     const [a, b] = [level.get(e.from)!, level.get(e.to)!]
     return a < b || (a === b && e.from < e.to)

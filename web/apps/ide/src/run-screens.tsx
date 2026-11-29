@@ -332,7 +332,6 @@ export function NoStepsScreen({
   language: string
   startAtLines: number[]
   exit: Exit
-  // null: still loading
   output: string | null
   onStartAt: (() => void) | undefined
   onTraceFromStart: () => void

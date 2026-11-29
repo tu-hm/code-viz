@@ -1,4 +1,3 @@
-// Package sandboxtest is the conformance suite every ports.Sandbox adapter passes.
 package sandboxtest
 
 import (
@@ -31,7 +30,6 @@ type step struct {
 	want result
 }
 
-// Run runs the suite against sb. image holds busybox and viz-shim at /opt/viz/viz-shim.
 func Run(t *testing.T, sb ports.Sandbox, image string) {
 	cases := []struct {
 		name  string

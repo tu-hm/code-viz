@@ -26,7 +26,6 @@ def line_stops(path):
 def body_stops(block, rows):
     pcs = sorted(rows)
     end = return_row(block, pcs)
-    # gcc -O0 returns from the closing brace's row; VLA saves, temporaries and cleanups share its position
     closing = None if end is None else rows[end]
     body = pcs[1:]
     start = next((i for i, pc in enumerate(body) if rows[pc] != closing), 0)
@@ -43,7 +42,6 @@ def return_row(block, pcs):
 
 def generated(block):
     fn = block.function
-    # reserved names: gcc's __tcf_0, _GLOBAL__sub_I_main, a lambda's _FUN
     if re.match(r"_[_A-Z]", fn.name):
         return True
     params = fn.type.fields()
@@ -51,11 +49,9 @@ def generated(block):
         return False
     cls = params[0].type.target().unqualified()
     prefix = str(cls) + "::"
-    # gdb names a lambda's other members without their class: ~<lambda>(void)
     rest = fn.name[len(prefix):] if fn.name.startswith(prefix) else fn.name
     name = "operator()" if rest.startswith("operator()") else rest.split("(")[0]
     signature = " %s(%s)" % (name, ", ".join(str(p.type) for p in params[1:]) or "void")
-    # gdb 14 has no Symbol.is_artificial; ptype leaves out methods marked DW_AT_artificial (implicit ones)
     return signature not in declaration(cls)
 
 

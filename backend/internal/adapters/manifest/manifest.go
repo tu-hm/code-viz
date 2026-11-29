@@ -1,4 +1,3 @@
-// Package manifest loads the language adapter manifests (§10.2): adapters/ in dev, the mounted ConfigMap in production.
 package manifest
 
 import (
@@ -49,7 +48,6 @@ type Set struct {
 	byID map[string]domain.Manifest
 }
 
-// Load reads every dir/*/manifest.yaml. It fails on an invalid manifest, a repeated id, or none at all.
 func Load(dir string) (*Set, error) {
 	paths, err := filepath.Glob(filepath.Join(dir, "*", "manifest.yaml"))
 	if err != nil {
@@ -84,7 +82,6 @@ func (s *Set) Manifests() []domain.Manifest {
 	})
 }
 
-// Read parses and validates one manifest.
 func Read(path string) (domain.Manifest, error) {
 	raw, err := os.ReadFile(path) //nolint:gosec // path names a manifest the operator deployed
 	if err != nil {
@@ -101,7 +98,6 @@ func Read(path string) (domain.Manifest, error) {
 		{"id", f.ID != ""},
 		{"displayName", f.DisplayName != ""},
 		{"editorMode", f.EditorMode != ""},
-		// nsjail root is <images>/<image>; escaping it shows user code host files
 		{"image", f.Image != "" && !filepath.IsAbs(f.Image) && !slices.Contains(strings.Split(f.Image, "/"), "..")},
 		{"sourceFile", f.SourceFile != "" && !strings.Contains(f.SourceFile, "/")},
 		{"build.cmd", f.Build == nil || len(f.Build.Cmd) > 0},

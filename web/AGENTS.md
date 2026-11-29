@@ -1,6 +1,6 @@
 # AGENTS.md (web)
 
-The browser half of the code visualizer: `apps/ide`, `@viz/player`, `@viz/ui` and `@viz/fixtures`. Running it, the mock API and the fixtures: [README.md](README.md). Visual rules: [design system](../docs/frontend/design-system.md). Tasks: [plans/tasks/frontend/](../plans/tasks/frontend/).
+The browser half of the code visualizer: `apps/ide`, `@viz/player`, `@viz/ui` and `@viz/fixtures`. Running it, the mock API and the fixtures: [README.md](README.md). Visual rules: [design system](../docs/frontend/design-system.md).
 
 The root [AGENTS.md](../AGENTS.md) applies here too: how to work, the S rules (none of them is Go-specific), comments default to zero, git. This file adds what is specific to TypeScript, React and the browser. Cite rules by ID in review (`R4`).
 

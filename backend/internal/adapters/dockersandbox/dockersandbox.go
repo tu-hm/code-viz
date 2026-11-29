@@ -1,5 +1,3 @@
-// Package dockersandbox runs jobs in Docker containers for local dev. It is not a security boundary (BE-02 §2).
-// Images need viz-shim at /opt/viz/viz-shim, tar and cat.
 package dockersandbox
 
 import (
@@ -25,8 +23,6 @@ import (
 	"github.com/tu-hm/code-viz/backend/internal/shim"
 )
 
-// docker's default profile (moby/profiles seccomp v0.1.0, Docker 29) plus personality(ADDR_NO_RANDOMIZE) for GDB
-//
 //go:embed seccomp.json
 var seccompProfile string
 
@@ -37,7 +33,6 @@ const (
 	jobLabel     = "viz.job"
 	startedLabel = "viz.started"
 
-	// §11, §12
 	workSize   = "64m"
 	pidsLimit  = 32
 	stackLimit = 256 << 20
@@ -45,7 +40,7 @@ const (
 
 	killTimeout = 10 * time.Second
 	outputMax   = 4 << 10
-	boxLifetime = 2 * time.Minute // one job: 30 s deadline (§7.7) plus build and cleanup; older boxes are leftovers
+	boxLifetime = 2 * time.Minute
 )
 
 type Sandbox struct {
@@ -53,7 +48,6 @@ type Sandbox struct {
 	arch   string
 }
 
-// New connects to the Docker daemon named by DOCKER_HOST, or the default socket, and sweeps boxes left over from earlier runs.
 func New(ctx context.Context) (*Sandbox, error) {
 	docker, err := client.New(client.FromEnv)
 	if err != nil {
@@ -74,7 +68,6 @@ func (s *Sandbox) Close() error {
 	return s.docker.Close()
 }
 
-// Sweep removes boxes started more than boxLifetime before now, or with no start label, whichever process started them.
 func (s *Sandbox) Sweep(ctx context.Context, now time.Time) error {
 	leftovers, err := s.docker.ContainerList(ctx, client.ContainerListOptions{
 		All:     true,
@@ -89,7 +82,6 @@ func (s *Sandbox) Sweep(ctx context.Context, now time.Time) error {
 			continue
 		}
 		_, err = s.docker.ContainerRemove(ctx, c.ID, client.ContainerRemoveOptions{Force: true})
-		// another sandbox's janitor may be removing it too: not found or conflict means it's going
 		if err != nil && !cerrdefs.IsNotFound(err) && !cerrdefs.IsConflict(err) {
 			return infra("remove leftover container "+c.ID, err)
 		}
@@ -105,7 +97,6 @@ func (s *Sandbox) Start(ctx context.Context, spec ports.SandboxSpec) (ports.Box,
 	if err != nil {
 		return nil, infra("inspect image "+spec.Image, err)
 	}
-	// GDB's ptrace fails under emulation
 	if img.Architecture != s.arch {
 		return nil, fmt.Errorf("image %s is %s but docker runs %s, run make images: %w", spec.Image, img.Architecture, s.arch, domain.ErrInfra)
 	}
@@ -217,7 +208,6 @@ func (b *box) Run(ctx context.Context, cmd ports.Command) (ports.Exit, error) {
 	return exit, nil
 }
 
-// inspect's OOMKilled lands milliseconds after the exec ends; the kernel bumps memory.events before the kill
 func (b *box) countOOMKills(ctx context.Context) (int, error) {
 	_, stream, err := b.exec(ctx, []string{"cat", "/sys/fs/cgroup/memory.events"}, nil, false)
 	if err != nil {
@@ -248,7 +238,7 @@ func (b *box) kill(ctx context.Context) error {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), killTimeout)
 	defer cancel()
 	_, err := b.docker.ContainerKill(ctx, b.id, client.ContainerKillOptions{Signal: "KILL"})
-	if err != nil && !cerrdefs.IsConflict(err) { // conflict: already stopped
+	if err != nil && !cerrdefs.IsConflict(err) {
 		return infra("kill container", err)
 	}
 	return nil
@@ -272,7 +262,6 @@ func (b *box) exec(ctx context.Context, argv, env []string, stdin bool) (string,
 	return created.ID, attached.HijackedResponse, nil
 }
 
-// docker cp can't reach a tmpfs on a read-only rootfs, so files go through tar in the box
 func (b *box) writeFiles(ctx context.Context, files map[string][]byte) error {
 	var archive bytes.Buffer
 	tw := tar.NewWriter(&archive)

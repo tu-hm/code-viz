@@ -1,6 +1,6 @@
 # Deploying
 
-How to run code-viz on one Linux server today, and how the same pieces map to a cloud setup later. The why behind each piece is in the [spec](../plans/code-visualizer-spec_2.md) (§7.9 scaling, §11 limits, §12 security, §13 NFRs, §18.4 infrastructure) and the [backend overview](backend/architecture/overview.md). The work that turns this guide into scripts is [BE-13](../plans/tasks/backend/BE-13-environments-launch.md).
+How to run code-viz on one Linux server today, and how the same pieces map to a cloud setup later. The why behind each piece is in the [backend overview](backend/architecture/overview.md).
 
 **Status, 24 Oct 2026:** the repo has no production compose file, provision script, deploy script or systemd units yet. The compose file below is a starting point built from the repo's images and settings; it has not been run end to end. Read [Not built yet](#not-built-yet) before you put users on it.
 
@@ -426,7 +426,7 @@ What a real deployment needs and the repo doesn't have yet:
 
 ## Cloud later
 
-The locked target (D15, §18.4) is Kubernetes with a separate runner node pool, KEDA, GitHub Actions and OpenTofu. Whether the M1 beta goes there or stays on VMs is still a Lead decision ([tasks README](../plans/tasks/README.md)). The pieces map like this:
+The locked target (D15, §18.4) is Kubernetes with a separate runner node pool, KEDA, GitHub Actions and OpenTofu. Whether the M1 beta goes there or stays on VMs is still open. The pieces map like this:
 
 | Piece | One server | Cloud |
 |---|---|---|

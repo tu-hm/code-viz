@@ -21,7 +21,6 @@ DW_FORM_SIZES = {0x05: 2, 0x06: 4, 0x07: 8, 0x0B: 1, 0x0E: 4, 0x1E: 16}
 
 
 def statement_rows(path):
-    # gdb's own line table drops rows whose line repeats with a new discriminator: a one-line loop's back edge
     secs = sections(path)
     data, strings = secs[".debug_line"], secs[".debug_line_str"]
     rows = []

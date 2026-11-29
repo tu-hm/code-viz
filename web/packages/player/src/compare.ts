@@ -67,7 +67,7 @@ export function compareOutput(
   let i = 0
   while (i < e.length && i < g.length && e[i] === g[i]) i++
   if (i === e.length && i === g.length) return { kind: 'match' }
-  if (i === e.length && g[i] === '\n' && i + 1 < g.length) i++ // extra lines: their first char
+  if (i === e.length && g[i] === '\n' && i + 1 < g.length) i++
 
   const last = g === '' ? null : origin(got.raw(Math.min(i, g.length - 1)), prints)
   const missing = i === g.length ? missingLines(e, g) : 0

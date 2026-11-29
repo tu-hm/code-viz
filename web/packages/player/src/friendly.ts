@@ -95,7 +95,6 @@ function recursion({ depth, limit }: ErrorValues): Friendly {
   }
 }
 
-// friendly fills the §19.6 templates; null => show the runtime's own message
 export function friendly(error: StepError): Friendly | null {
   const values = error.values ?? {}
   switch (error.kind) {

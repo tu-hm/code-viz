@@ -8,21 +8,19 @@ import (
 
 var tracer = otel.Tracer("github.com/tu-hm/code-viz/backend/internal/app")
 
-// WorkerMetrics are the worker's Prometheus metrics.
 type WorkerMetrics struct {
 	claim prometheus.Histogram
 	stage *prometheus.HistogramVec
 	jobs  *prometheus.CounterVec
 }
 
-// NewWorkerMetrics registers the worker's metrics with reg.
 func NewWorkerMetrics(reg prometheus.Registerer) *WorkerMetrics {
 	f := promauto.With(reg)
 	return &WorkerMetrics{
 		claim: f.NewHistogram(prometheus.HistogramOpts{
 			Name:    "vizd_job_claim_duration_seconds",
 			Help:    "Time one claim of the next queued job takes, whether it finds one or not.",
-			Buckets: []float64{.001, .0025, .005, .01, .025, .05, .1, .2, .5, 1}, // D5 trigger: claim p95 above 200 ms
+			Buckets: []float64{.001, .0025, .005, .01, .025, .05, .1, .2, .5, 1},
 		}),
 		stage: f.NewHistogramVec(prometheus.HistogramOpts{
 			Name:    "vizd_job_stage_duration_seconds",

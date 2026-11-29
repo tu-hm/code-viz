@@ -4,8 +4,6 @@ FROM --platform=$BUILDPLATFORM golang:1.27.4-trixie@sha256:430985542100b871e108c
 ARG TARGETOS TARGETARCH
 WORKDIR /src
 COPY go.mod go.sum ./
-RUN --mount=type=cache,target=/go/pkg/mod \
-    go mod download
 COPY cmd/viz-shim cmd/viz-shim
 COPY internal/shim internal/shim
 RUN --mount=type=cache,target=/go/pkg/mod \
@@ -21,8 +19,10 @@ RUN apt-get update \
 ADD --checksum=sha256:2d4dd8061d8ded12b6c63f55e45344881e8226105f4d2a9b234040efa5ce7772 https://ftp.gnu.org/gnu/gdb/gdb-14.2.tar.xz /src/
 WORKDIR /src/build
 RUN tar -xf ../gdb-14.2.tar.xz -C .. \
-    && ../gdb-14.2/configure --prefix=/usr/local --with-python=python3 --without-debuginfod CFLAGS=-O2 CXXFLAGS=-O2 \
-    && make -j"$(nproc)" MAKEINFO=true all-gdb \
+    && ../gdb-14.2/configure --prefix=/usr/local --with-python=python3 --without-debuginfod \
+        --disable-sim --disable-nls --disable-libctf CFLAGS=-O2 CXXFLAGS=-O2 \
+    && jobs=$(awk -v n="$(nproc)" '/MemAvailable/ { m = int($2 / 1048576); print (m < n ? (m > 0 ? m : 1) : n) }' /proc/meminfo) \
+    && make -j"$jobs" MAKEINFO=true all-gdb \
     && make MAKEINFO=true install-gdb DESTDIR=/out
 
 FROM debian:bookworm-slim@sha256:7ff6ba31527b9e336162fa061746c366c4b2032f4d2cff2078bea43f78efe3f8
@@ -32,7 +32,6 @@ RUN apt-get update \
 COPY --from=gcc /usr/local/ /usr/local/
 COPY --from=gdb /out/usr/local/bin/gdb /usr/local/bin/gdb
 COPY --from=gdb /out/usr/local/share/gdb/ /usr/local/share/gdb/
-COPY --from=shim /out/viz-shim /opt/viz/viz-shim
 # lib64 before /usr/lib: debian's libstdc++ (gcc 12) is too old for gcc 13 builds
 # printers move under gdb's data dir: the default auto-load safe-path refuses /usr/local/lib64
 # pch flags = manifest.yaml build.cmd, and build.cmd + build.safetyFlags; gcc picks the valid one by _GLIBCXX_DEBUG
@@ -47,6 +46,7 @@ RUN echo /usr/local/lib64 > /etc/ld.so.conf.d/000-local-lib.conf \
     && g++ $flags -D_GLIBCXX_DEBUG -fsanitize=undefined -fno-sanitize-recover=all -o stdc++.h.gch/checks-on.gch \
     && rm stdc++.h.gch/*.gcno \
     && find / -xdev -perm /6000 -type f -exec chmod a-s {} +
-COPY adapters/cpp/flush_init.cpp adapters/cpp/trace.py adapters/cpp/typemap.json /opt/viz/
+COPY --from=shim /out/viz-shim /opt/viz/viz-shim
+COPY adapters/cpp/flush_init.cpp adapters/cpp/*.py adapters/cpp/typemap.json /opt/viz/
 COPY adapters/cpp/reads.cpp /tmp/
 RUN g++ -std=gnu++17 -O2 -c /tmp/reads.cpp -o /opt/viz/reads.o && rm /tmp/reads.cpp

@@ -16,15 +16,13 @@ import (
 
 const seedSubject = "seed"
 
-// Fixture is a recorded trace with the program it came from: a golden trace under fixtures/.
 type Fixture struct {
-	Name   string // python/fib; with seedSubject, it is the idempotency key
+	Name   string
 	Source string
 	Stdin  string
 	Trace  trace.Trace
 }
 
-// Seeder loads fixtures as completed visualizations for local development. Every field is required.
 type Seeder struct {
 	Store    ports.MetaStore
 	Queue    ports.JobQueue
@@ -34,10 +32,6 @@ type Seeder struct {
 	Random   io.Reader
 }
 
-// Seed stores f as a completed visualization without running it: it queues f's trace as the API would, for f's
-// language even when it is disabled, then claims the job and completes it with f.Trace. A fixture seeded within 24 h,
-// or one whose trace is cached, comes back as it is. It returns the visualization's ID.
-// A worker running against the same queue may claim the job first; Seed then fails and the job runs for real.
 func (s *Seeder) Seed(ctx context.Context, f Fixture) (string, error) {
 	m, ok := s.Adapters.Manifest(f.Trace.Language.ID)
 	if !ok {
@@ -61,7 +55,7 @@ func (s *Seeder) Seed(ctx context.Context, f Fixture) (string, error) {
 		ID:             id,
 		TraceID:        traceID,
 		Subject:        seedSubject,
-		SignedIn:       true, // claimed before every anonymous job someone else left queued
+		SignedIn:       true,
 		IdempotencyKey: f.Name,
 		Language:       m.ID,
 		CacheKey:       key,

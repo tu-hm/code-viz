@@ -38,7 +38,6 @@ func boundary(ipKey []byte, next http.Handler) http.Handler {
 	})
 }
 
-// proxy passes client's own X-Request-ID through => bound what gets logged and echoed
 var safeRequestID = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
 
 func requestID(r *http.Request) string {
@@ -50,7 +49,6 @@ func requestID(r *http.Request) string {
 	return "req_" + hex.EncodeToString(b)
 }
 
-// proxied => rightmost X-Forwarded-For hop, the one proxy appended; anyone else can forge header => TCP peer
 func clientIP(r *http.Request) netip.Addr {
 	hops := r.Header.Values("X-Forwarded-For")
 	if !fromProxy(r) || len(hops) == 0 {
@@ -64,7 +62,6 @@ func clientIP(r *http.Request) netip.Addr {
 	return ip
 }
 
-// one home or phone gets a whole IPv6 /64 => hash the /64, or rotating addresses dodges the quota
 func subject(key []byte, ip netip.Addr) string {
 	ip = ip.Unmap()
 	s := ip.String()
@@ -76,7 +73,6 @@ func subject(key []byte, ip netip.Addr) string {
 	return "ip:" + hex.EncodeToString(mac.Sum(nil))
 }
 
-// reverse proxy runs on this host (BE-13 §5)
 func fromProxy(r *http.Request) bool {
 	return peer(r).IsLoopback()
 }

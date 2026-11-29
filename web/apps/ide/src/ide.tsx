@@ -42,7 +42,6 @@ function IdeView({
     onVisualize()
   })
   useEffect(() => {
-    // capture: before CodeMirror sees the Enter
     window.addEventListener('keydown', shortcut, { capture: true })
     return () => window.removeEventListener('keydown', shortcut, { capture: true })
   }, [])

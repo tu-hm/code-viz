@@ -25,8 +25,6 @@ func newRequestDurations(reg prometheus.Registerer) *prometheus.HistogramVec {
 	return h
 }
 
-// observe traces each request through mux as a server span named after its route, and times it in durations.
-// It must wrap mux itself: ServeMux sets r.Pattern on the request it is handed.
 func observe(durations *prometheus.HistogramVec, mux http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()

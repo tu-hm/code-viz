@@ -10,7 +10,6 @@ const output = 'packages/player/src/gen/trace.ts'
 
 const schema = JSON.parse(await readFile(input, 'utf8')) as Schema
 
-// open unions: a newer minor version may send a t or kind this build does not know (§9.7)
 for (const [def, prop] of Object.entries({ value: 't', heapObject: 'kind' })) {
   const p = schema.$defs[def]?.properties[prop]
   if (!p) throw new Error(`${input}: no $defs.${def}.properties.${prop}`)

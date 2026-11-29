@@ -17,30 +17,25 @@ import (
 )
 
 const (
-	maxWait     = 20 * time.Second // §8.3
-	chunkURLTTL = 15 * time.Minute // §8.4
+	maxWait     = 20 * time.Second
+	chunkURLTTL = 15 * time.Minute
 )
 
-// Visualizations runs the visualization API (§8). Every field is required.
 type Visualizations struct {
 	Store     ports.MetaStore
 	Adapters  ports.Adapters
 	Blobs     ports.BlobStore
 	Events    ports.Events
 	Now       func() time.Time
-	Random    io.Reader // source of the IDs; crypto/rand.Reader in production
-	WebOrigin string    // the IDE's origin; a share link is {WebOrigin}/viz/{id} (§8.6)
+	Random    io.Reader
+	WebOrigin string
 }
 
-// Caller is who sends a request.
 type Caller struct {
-	Subject  string // user ID, or a keyed hash of the IP
+	Subject  string
 	SignedIn bool
 }
 
-// Create starts a visualization of req, or attaches it to an identical trace (§8.2). idempotencyKey is "" without one.
-// It returns domain.ErrUnsupportedLanguage, ErrPayloadTooLarge or ErrInvalidRequest with text fit for the caller,
-// a *domain.RetryError wrapping ErrQuotaExceeded or ErrCapacity, or domain.ErrInfra when MySQL is unreachable.
 func (s *Visualizations) Create(ctx context.Context, c Caller, idempotencyKey string, req api.CreateVisualizationRequest) (api.Visualization, error) {
 	m, ok := s.Adapters.Manifest(req.Language)
 	if !ok || !m.Enabled {
@@ -84,11 +79,6 @@ func (s *Visualizations) Create(ctx context.Context, c Caller, idempotencyKey st
 	return s.render(ctx, v, now)
 }
 
-// Get returns the visualization with id (§8.3), and whether it is a share link, which reads the same for every caller,
-// so caches may keep it (§7.8). With p.Since set, it first waits up to p.Wait seconds while the status isn't final and
-// the version is at most p.Since; running out of time is not an error.
-// It returns domain.ErrNotFound, ErrExpired, ErrInvalidRequest for a wait outside 0..20 or a negative since,
-// ErrCapacity when the pod already parks its most requests, or ErrInfra when MySQL is unreachable.
 func (s *Visualizations) Get(ctx context.Context, id string, p api.GetVisualizationParams) (api.Visualization, bool, error) {
 	var wait time.Duration
 	if p.Wait != nil {
@@ -177,15 +167,10 @@ func (s *Visualizations) render(ctx context.Context, v ports.Visualization, now 
 	return out, nil
 }
 
-// Delete detaches the visualization with id when c created it (§8.5). Another caller gets domain.ErrNotFound, as for an
-// unknown id; it returns ErrInfra when MySQL is unreachable.
 func (s *Visualizations) Delete(ctx context.Context, c Caller, id string) error {
 	return s.Store.Detach(ctx, id, c.Subject, s.Now())
 }
 
-// Share gives the visualization with id that c created a share link, or returns the one it has (§8.6). The link is a new
-// visualization of the same trace, so revoking it leaves id readable. It returns domain.ErrNotFound when c didn't create id,
-// ErrExpired, ErrInvalidRequest until the visualization is completed, or ErrInfra when MySQL or object storage is unreachable.
 func (s *Visualizations) Share(ctx context.Context, c Caller, id string) (api.ShareLink, error) {
 	v, err := s.Store.Visualization(ctx, id)
 	if err != nil {
@@ -229,14 +214,10 @@ func (s *Visualizations) shareLink(l ports.ShareLink) api.ShareLink {
 	return api.ShareLink{URL: s.WebOrigin + "/viz/" + l.ID, ExpiresAt: l.ExpiresAt}
 }
 
-// Unshare revokes the share link of the visualization with id when c created it, so the link reads as not found (§8.6).
-// Another caller gets domain.ErrNotFound, as for an unknown id; it returns ErrInfra when MySQL is unreachable.
 func (s *Visualizations) Unshare(ctx context.Context, c Caller, id string) error {
 	return s.Store.Unshare(ctx, id, c.Subject)
 }
 
-// Cleanup deletes the visualizations and traces that expired before now, then the chunks and tails of those traces
-// (§7.5). Objects it fails to delete stay behind as orphans, logged by trace ID (§7.8).
 func (s *Visualizations) Cleanup(ctx context.Context, now time.Time) error {
 	for {
 		expired, err := s.Store.DeleteExpired(ctx, now)
@@ -258,7 +239,6 @@ func (s *Visualizations) Cleanup(ctx context.Context, now time.Time) error {
 	}
 }
 
-// Languages lists the enabled languages (§8.1).
 func Languages(a ports.Adapters) api.Languages {
 	out := api.Languages{Languages: []api.Language{}}
 	for _, m := range a.Manifests() {

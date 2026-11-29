@@ -38,7 +38,6 @@ function withoutZeros(mantissa: string) {
   return mantissa.includes('.') ? mantissa.replace(/\.?0+$/, '') : mantissa
 }
 
-// printf's %g: 6 significant digits, exponent below 1e-4 and from 1e6 (§19.4.6)
 function sixDigits(n: number) {
   const exponent = Number(n.toExponential(5).split('e')[1])
   if (exponent >= -4 && exponent < 6) return withoutZeros(n.toFixed(5 - exponent))

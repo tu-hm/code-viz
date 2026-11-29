@@ -1,4 +1,5 @@
 import array
+import itertools
 import json
 import math
 import os
@@ -10,22 +11,20 @@ with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "typemap.json
     TYPEMAP = json.load(f)
 
 SOURCE = "main.cpp"
-MAX_STR = 1000  # per string (§11); a std::string counts bytes
-MAX_OBJECTS = 500  # heap objects per step (§11)
+MAX_STR = 1000
+MAX_OBJECTS = 500
 PAGE = 4096
-MAX_DEPTH = 32  # pointer hops from a local or global (§11 maxPointerDepth)
+MAX_DEPTH = 32
 CHARS = ("char", "signed char", "unsigned char")
 INT_FORMATS = {1: "b", 2: "h", 4: "i", 8: "q"}
 FLOAT_FORMATS = {4: "f", 8: "d"}
-# libstdc++ printers raise these on garbage memory, such as a dangling std::string
 UNREADABLE = (gdb.error, OverflowError, ValueError)
-# _GLIBCXX_DEBUG containers live in std::__debug, list and string in std::__cxx11
 TEMPLATE = re.compile(r"std::(?:(?:__debug|__cxx11|__cxx1998)::)*(\w+)(?:<.*>)?$")
 STRING = "std::basic_string<char, std::char_traits<char>, std::allocator<char> >"
 temps = itertools.count()
 user_types = {}
 type_names = {}
-capture = {}  # variable name => (first index, count) to record of a sequence too long to record whole (FR-11)
+capture = {}
 
 
 def ours(symtab):
@@ -33,7 +32,6 @@ def ours(symtab):
 
 
 def string(s):
-    # gdb 14 doesn't export gdb.LazyString
     if type(s).__name__ != "LazyString":
         return {"t": "str", "v": str(s)}
     raw = gdb.selected_inferior().read_memory(s.address, min(s.length, MAX_STR) * s.type.target().sizeof)
@@ -64,14 +62,12 @@ def number(t, x):
 
 def scalar(value, t):
     if t.code in (gdb.TYPE_CODE_INT, gdb.TYPE_CODE_CHAR, gdb.TYPE_CODE_BOOL) and t.sizeof > 8:
-        # gdb 14 int() refuses __int128; its text is exact
         return {"t": "int", "v": str(value)}
     if t.code in (gdb.TYPE_CODE_INT, gdb.TYPE_CODE_CHAR, gdb.TYPE_CODE_BOOL):
         return number(t, int(value))
     if t.code == gdb.TYPE_CODE_FLT and t.sizeof <= 8:
         return number(t, float(value))
     if t.code == gdb.TYPE_CODE_FLT:
-        # float() rounds long double to double; gdb's text keeps every digit
         return {"t": "float", "v": str(value)}
     if t.code == gdb.TYPE_CODE_ENUM:
         return {"t": "int", "v": str(value)}
@@ -90,14 +86,11 @@ def unpack_format(t):
 
 def type_name(t):
     key = str(t)
-    # whatis on a VLA reads its bound outside the frame: int [281474976709841]
     if "std::" not in key:
         return key
     if key not in type_names:
-        # gdb applies libstdc++'s type printers in whatis only: std::vector<int>, not std::vector<int, std::allocator<int> >
         gdb.set_convenience_variable("viz", gdb.Value(0).cast(t.pointer()))
         text = gdb.execute("whatis *$viz", to_string=True).removeprefix("type = ").rstrip("\n")
-        # ...but not to template arguments: std::vector<std::__cxx11::basic_string<char, ...> >
         for inner, short in (("std::__debug::", "std::"), ("std::__cxx11::", "std::"), (STRING, "std::string"), (" >", ">")):
             text = text.replace(inner, short)
         type_names[key] = text
@@ -133,7 +126,6 @@ def convert(value, snap, depth):
 
 def c_string(addr):
     raw = b""
-    # reads end on page boundaries: a short literal at the end of a mapping is readable
     while b"\0" not in raw and len(raw) <= MAX_STR:
         at = addr + len(raw)
         try:
@@ -191,7 +183,6 @@ def row(t):
 
 
 def address(value):
-    # gdb 14 mallocs in the inferior for .address of an array outside memory; an element's .address doesn't
     while value.type.strip_typedefs().code == gdb.TYPE_CODE_ARRAY:
         value = value[0]
     return None if value.address is None else int(value.address)

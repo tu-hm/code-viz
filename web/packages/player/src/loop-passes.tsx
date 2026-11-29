@@ -1,6 +1,6 @@
 import { cn } from '@viz/ui'
 
-const shownFirst = 3 // §19.8: 1 2 3 … 8
+const shownFirst = 3
 
 export function LoopPasses({
   line,

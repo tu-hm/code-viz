@@ -34,7 +34,7 @@ import (
 	"github.com/tu-hm/code-viz/backend/schema"
 )
 
-const drainTimeout = 25 * time.Second // §13
+const drainTimeout = 25 * time.Second
 
 type config struct {
 	HTTPAddr string `env:"VIZ_HTTP_ADDR" envDefault:":8080"`
@@ -105,7 +105,6 @@ func run() (err error) {
 		}
 	}()
 	mux := http.NewServeMux()
-	// TODO(tu-hm): add the sandbox self-check to readyz for worker and all once BE-02 lands
 	httptransport.HandleProbes(mux, ctx.Done(), db.PingContext)
 	reg := prometheus.NewRegistry()
 	reg.MustRegister(collectors.NewGoCollector(), collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}))
@@ -113,7 +112,6 @@ func run() (err error) {
 		mux.Handle("GET /metrics", promhttp.HandlerFor(reg, promhttp.HandlerOpts{}))
 	}
 
-	// poller outlives SIGTERM until http shuts down => long-polls keep parking while the worker drains
 	polling, stopPolling := context.WithCancel(context.WithoutCancel(ctx))
 	var background sync.WaitGroup
 	defer func() {
@@ -127,7 +125,6 @@ func run() (err error) {
 			return err
 		}
 		background.Go(func() { poller.Run(polling) })
-		// api role, not worker: worker's db user and s3 key can't delete (BE-13 §4, §12)
 		background.Go(func() { cleanDaily(ctx, viz) })
 	}
 
@@ -213,8 +210,6 @@ func newAPI(ctx context.Context, db *sql.DB, mux *http.ServeMux, reg prometheus.
 	return viz, poller, nil
 }
 
-// tokenIssuer reads VIZ_TOKEN_KEYS, each kid:key with the raw Ed25519 public key in base64url, as a JWK's x. Without
-// an issuer and keys no token is accepted, and every caller is anonymous.
 func tokenIssuer(name string, keys []string) (httptransport.Issuer, error) {
 	if (name == "") != (len(keys) == 0) {
 		return httptransport.Issuer{}, errors.New("VIZ_TOKEN_ISSUER and VIZ_TOKEN_KEYS must be set together")
@@ -310,7 +305,6 @@ func openSandbox(ctx context.Context, sandbox string) (ports.Sandbox, func() err
 	return sb, sb.Close, nil
 }
 
-// workerName is the hostname plus a random suffix: two processes on one host, or one restarted, never share a lease.
 func workerName() (string, error) {
 	host, err := os.Hostname()
 	if err != nil {
@@ -318,7 +312,7 @@ func workerName() (string, error) {
 	}
 	suffix := make([]byte, 4)
 	rand.Read(suffix)
-	return fmt.Sprintf("%.55s-%x", host, suffix), nil // leased_by is VARCHAR(64)
+	return fmt.Sprintf("%.55s-%x", host, suffix), nil
 }
 
 func pickSandbox(vizEnv, sandbox string) (string, error) {
@@ -342,7 +336,6 @@ func pickSandbox(vizEnv, sandbox string) (string, error) {
 	return "", fmt.Errorf("VIZ_SANDBOX must be docker or nsjail, got %q", sandbox)
 }
 
-// serve answers HTTP until ctx is done, and shuts down once worked is closed: probes keep answering while the worker drains.
 func serve(ctx context.Context, addr string, h http.Handler, worked <-chan struct{}, onShutdown func()) error {
 	var lc net.ListenConfig
 	ln, err := lc.Listen(ctx, "tcp", addr)
@@ -353,7 +346,7 @@ func serve(ctx context.Context, addr string, h http.Handler, worked <-chan struc
 	srv := &http.Server{
 		Handler:           h,
 		ReadHeaderTimeout: 5 * time.Second,
-		WriteTimeout:      30 * time.Second, // long-poll GET holds up to 20 s (§8.3)
+		WriteTimeout:      30 * time.Second,
 	}
 	srv.RegisterOnShutdown(onShutdown)
 	errc := make(chan error, 1)

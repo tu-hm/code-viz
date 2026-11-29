@@ -1,4 +1,3 @@
-// Pywire writes the wire protocol as Python TypedDicts, so pyright can check the tracers against schema/wire.v1.schema.json.
 package main
 
 import (
@@ -39,7 +38,6 @@ type node struct {
 	Then                 *node             `json:"then"`
 }
 
-// any other keyword is refused: a new schema feature must not silently become a looser type
 var keywords = map[string]bool{
 	"$defs": true, "$ref": true, "type": true, "enum": true, "const": true, "properties": true, "required": true,
 	"additionalProperties": true, "items": true, "allOf": true, "anyOf": true, "if": true, "then": true,
@@ -249,7 +247,6 @@ func (g *gen) merge(file string, n *node, props map[string]*node, required map[s
 		required[name] = true
 	}
 	for _, sub := range n.AllOf {
-		// if/then only makes more fields required for one kind; the class keeps them NotRequired
 		if sub.If != nil {
 			continue
 		}

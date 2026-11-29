@@ -9,7 +9,6 @@ export function waitText(seconds: number) {
   return `${s} s`
 }
 
-// useCountdown returns the seconds left of a wait that starts when the caller mounts
 export function useCountdown(seconds: number) {
   const [left, setLeft] = useState(seconds)
   useEffect(() => {

@@ -15,7 +15,7 @@ What each test package covers, what it needs, and how to update goldens. How to 
 |---|---|---|
 | `make test` | `go test ./...` after building the runner images | Docker |
 | `make check` | lint, govulncheck, `make typecheck`, `make test`, `make test-nsjail`, then fails on `go mod tidy` or `make gen` drift. Run it before pushing; CI runs the same | Docker that can run privileged containers, Node 24 |
-| `make typecheck` | pyright 1.1.414 in strict mode on `adapters/python/tracer.py` and `adapters/wire.py` (`adapters/pyrightconfig.json`): every wire message the tracer builds matches the schema's TypedDicts | Node 24 |
+| `make typecheck` | pyright 1.1.414 in strict mode on `adapters/python/` and `adapters/wire.py` (`adapters/pyrightconfig.json`): every wire message the tracer builds matches the schema's TypedDicts | Node 24 |
 | `go test ./api` | `openapi.yaml` is valid OpenAPI 3.1, its examples match their schemas, each visualization status has its fields | — |
 | `go test ./schema` | Both JSON Schemas accept the examples in `testdata/` and reject each broken field. The generated types round-trip. Validator errors never quote their input | — |
 | `go test ./internal/tracecore` | Unit tests at the seam: ID order, deltas, internals, each limit on both sides of its boundary, the step-limit marker and tail, output attribution, malformed and out-of-order input, lines split across writes, chunks. `TestGolden` turns the wire inputs in `testdata/wire/` and `schema/testdata/wire/` into `testdata/golden/*.trace.json`. `TestDeltasReplayToFullSteps` rebuilds every step from its keyframe and deltas, sparse arrays sent as random full forms and patches included. `sparse_test.go` covers patches, keyframes rebuilt from patches, each wire patch the core rejects, both cell limits, and a 1,000-step DFS over two `int[200005]` that must stay within 2 MiB gzipped with one-cell patches | — |
@@ -32,7 +32,7 @@ What each test package covers, what it needs, and how to update goldens. How to 
 
 ## Benchmarks
 
-`go test -run '^$' -bench . ./internal/app` runs the job pipeline against the testcontainers MySQL and SeaweedFS, with a scripted sandbox that replays a 40- or 1,000-step Python wire stream (`load_bench_test.go`). It reports jobs/s and the CPU that Go, MySQL and SeaweedFS each spend per job, plus the cost of a create and of an idle claim. The results and the HTTP load harness are in `plans/spikes/load-capacity.md`.
+`go test -run '^$' -bench . ./internal/app` runs the job pipeline against the testcontainers MySQL and SeaweedFS, with a scripted sandbox that replays a 40- or 1,000-step Python wire stream (`load_bench_test.go`). It reports jobs/s and the CPU that Go, MySQL and SeaweedFS each spend per job, plus the cost of a create and of an idle claim.
 
 ## The shared sandbox suite
 
@@ -70,7 +70,7 @@ Every golden's summary has `lineHits`: `counter` for Python, `gcov` for a C++ pr
 
 Both sets must pass on amd64 and arm64. CI runs them on amd64 inside `make check` and on arm64 in the `golden-arm64` job (`ubuntu-24.04-arm`). The core's goldens mask `0x…` addresses and `long double` values. In the fixture goldens, a pointer's `addr` is a real address (a stack one is `0xffff…` on arm64 and `0x7fff…` on amd64), so it's masked. Nothing else needs a mask, because heap ids become `o1, o2…`, and the Python fixtures and C++ wire sessions come out the same on both architectures. The C++ fixtures have only been traced on arm64 so far (GDB can't run under emulation). What the C++ tracer stops on is each `main.cpp` row of the line table, so every C++ fixture's table was compared instead: built with the manifest's flags (`build.cmd` plus `build.safetyFlags`) on both architectures, the `main.cpp` rows in pc order have the same lines and `is_stmt` flags. Only the column order inside one line differs, in `sort(v.begin(), v.end())` for example, whose arguments GCC evaluates in the other order on amd64; stops that move forward on one line make no step. Check a new C++ fixture the same way: build it in `gcc:13.5.0` with `--platform linux/amd64` and natively, and compare the `main.cpp` rows of `objdump --dwarf=decodedline`. A fixture must also stay away from what really differs between them: an address printed by the program, a C++ local shown before it's assigned (stack garbage, a VLA's included), a `char` above 127 (signed on amd64, unsigned on arm64) and `long double` arithmetic (80-bit on amd64, 128-bit on arm64).
 
-`go test` caches the `vizctl` result and can't see changes to `tracer.py` or `trace.py`, which live in the runner images. After editing a tracer, run `make runner-images` and then `go test -count=1 ./cmd/vizctl`.
+`go test` caches the `vizctl` result and can't see changes to the tracers in `adapters/python/` or `adapters/cpp/`, which live in the runner images. After editing a tracer, run `make runner-images` and then `go test -count=1 ./cmd/vizctl`.
 
 | Python fixture | What it pins |
 |---|---|

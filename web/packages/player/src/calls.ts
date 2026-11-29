@@ -11,11 +11,9 @@ export type CallNode = {
   frame: string
   args: Arg[]
   call: number
-  // null => never returned: still running at the last step, or the program died inside it
   ret: number | null
   value: Value | null
   raised: boolean
-  // 0 => the program's entry (main, <module>), which the tree doesn't draw
   depth: number
   repeated: boolean
 }
@@ -42,11 +40,10 @@ export type CallView = {
   calls: number
 }
 
-const maxSiblings = 8 // §19.4.4
+const maxSiblings = 8
 const maxLevels = 50
 const keptLevels = 10
 
-// a keyframe resends every object => same content keeps its number, so a repeat across one still matches
 function instanceNumbers() {
   const last = new Map<string, { o: HeapObject; n: number }>()
   let next = 0
@@ -153,7 +150,6 @@ export function callView(
     return path.has(n.id) ? 'running' : 'left'
   }
 
-  // toward the active call when it's below, else toward the deepest one
   const below = (n: CallNode, depth: number) => {
     let at = n
     while (at.depth < depth) {

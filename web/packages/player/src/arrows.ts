@@ -8,10 +8,10 @@ export type Bundle = { to: string; stem: string; head: string }
 
 export type Scene = { arrows: Arrow[]; bundles: Bundle[]; labelsOnly: boolean }
 
-export const maxArrows = 30 // §5.9: above this, labels only and arrows on hover
+export const maxArrows = 30
 
 const gap = 4
-const entry = 14 // card title row
+const entry = 14
 const stem = 16
 const minBend = 24
 const head = 6

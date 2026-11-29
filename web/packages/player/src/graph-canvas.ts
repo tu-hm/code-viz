@@ -50,7 +50,6 @@ function place(el: HTMLElement, text: string, x: number, y: number) {
   el.style.top = `${y}px`
 }
 
-// what sigma's labels can't draw: a caption under the box, ◀ u beside it, weights upright
 function annotate(renderer: Sigma<NodeAttributes, EdgeAttributes>) {
   const notes = renderer.createLayer<HTMLDivElement>('notes', 'div', {
     style: { inset: '0', pointerEvents: 'none', overflow: 'hidden' },
@@ -86,7 +85,6 @@ function annotate(renderer: Sigma<NodeAttributes, EdgeAttributes>) {
       const a = renderer.getNodeDisplayData(ends[0])!
       const b = renderer.getNodeDisplayData(ends[1])!
       const { live, weight: text, curvature } = graph.getEdgeAttributes(e)
-      // pathCurved's midpoint: half its control point's offset from the chord
       const bend = curvature / 2
       const at = renderer.framedGraphToViewport({
         x: (a.x + b.x) / 2 - (b.y - a.y) * bend,
@@ -153,7 +151,7 @@ export function drawGraph(container: HTMLElement, graph: CanvasGraph, undirected
         borderSize: (a) => (a.here === true ? 2.5 : 1.25),
         label: { attribute: 'text', defaultValue: '' },
         labelColor: () => palette.text,
-        labelFont: mono, // sigma's display default, sans-serif, wins over the primitives' font
+        labelFont: mono,
         labelPosition: 'over',
         labelVisibility: 'visible',
       },

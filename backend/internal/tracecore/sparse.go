@@ -7,14 +7,12 @@ import (
 	"github.com/tu-hm/code-viz/backend/internal/gen/trace"
 )
 
-// seq is a sparse sequence as the tracer's last step message left it (§19.9.1).
 type seq struct {
-	head    trace.HeapObject       // the object without its cells; head.Sparse holds the default
-	cells   map[string]trace.Value // non-default cells; patches change it in place, so stored steps get clones
-	changed map[string]trace.Value // cells this message changed; nil when the last message had no such sequence
+	head    trace.HeapObject
+	cells   map[string]trace.Value
+	changed map[string]trace.Value
 }
 
-// inflate applies a step message's sparse sequences and patches to the sequences of the message before it.
 func (r *Recorder) inflate(heap map[string]trace.HeapObject) error {
 	next := map[string]*seq{}
 	cells := 0
@@ -84,7 +82,6 @@ func (r *Recorder) patched(prev *seq, o trace.HeapObject) (*seq, error) {
 	if prev == nil {
 		return nil, r.malformed("patch for a sequence that was not sparse in the previous step")
 	}
-	// a patch carries cells only; everything else stays as the previous step sent it
 	if *o.Type != *prev.head.Type || *o.Length != *prev.head.Length || o.Sparse != nil || o.Items != nil ||
 		o.Entries != nil || o.Fields != nil || o.Fixed != nil || o.Meta != nil || o.Name != nil || o.Ordered != nil ||
 		o.Signature != nil || o.Summary != nil || o.Truncated != nil || o.Window != nil {
@@ -133,7 +130,6 @@ func (r *Recorder) checkCells(head trace.HeapObject, cells map[string]trace.Valu
 	return nil
 }
 
-// view is the stored form: every non-default cell up to Limits.Cells, else only the cells in the first Limits.Items (§19.9.1).
 func (s *seq) view(lim Limits) trace.HeapObject {
 	o := s.head
 	o.Sparse = &trace.Sparse{Default: s.head.Sparse.Default, Items: s.cells}
@@ -151,7 +147,6 @@ func (s *seq) view(lim Limits) trace.HeapObject {
 	return o
 }
 
-// patch is the delta for a step whose view kept the previous step's header.
 func (s *seq) patch(view trace.HeapObject) map[string]trace.Value {
 	if view.Window == nil {
 		return s.changed
@@ -181,7 +176,6 @@ func same(a, b trace.Value) bool {
 	return a.T == b.T && *a.V == *b.V
 }
 
-// header is the part of a stored object compared between steps: a sparse sequence without its cells.
 func header(o trace.HeapObject) trace.HeapObject {
 	if o.Sparse != nil {
 		o.Sparse = &trace.Sparse{Default: o.Sparse.Default}
@@ -189,7 +183,6 @@ func header(o trace.HeapObject) trace.HeapObject {
 	return o
 }
 
-// owned clones the cells a stored step keeps, since inflate changes them in place.
 func owned(o trace.HeapObject) trace.HeapObject {
 	if o.Sparse != nil {
 		o.Sparse = &trace.Sparse{Default: o.Sparse.Default, Items: maps.Clone(o.Sparse.Items)}

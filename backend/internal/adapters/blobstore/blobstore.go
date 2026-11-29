@@ -1,4 +1,3 @@
-// Package blobstore keeps trace chunks in an S3-compatible bucket: AWS S3, R2, GCS or SeaweedFS.
 package blobstore
 
 import (
@@ -19,8 +18,8 @@ import (
 )
 
 type Config struct {
-	Endpoint       string // empty: AWS S3
-	PublicEndpoint string // the host browsers reach; empty: Endpoint
+	Endpoint       string
+	PublicEndpoint string
 	Bucket         string
 	PathStyle      bool
 }
@@ -31,12 +30,11 @@ type Bucket struct {
 	name    string
 }
 
-// New takes the region and credentials from the AWS SDK's default chain: AWS_REGION, AWS_ACCESS_KEY_ID and so on.
 func New(ctx context.Context, cfg Config) (*Bucket, error) {
 	awsCfg, err := config.LoadDefaultConfig(ctx, config.WithRetryer(func() aws.Retryer {
 		return retry.NewStandard(func(o *retry.StandardOptions) {
-			o.MaxAttempts = 4              // first try + 3 retries (§7.8)
-			o.RateLimiter = ratelimit.None // sdk default token bucket => no retries once ~100 have failed
+			o.MaxAttempts = 4
+			o.RateLimiter = ratelimit.None
 		})
 	}))
 	if err != nil {
@@ -50,7 +48,6 @@ func New(ctx context.Context, cfg Config) (*Bucket, error) {
 	})
 	public := client
 	if cfg.PublicEndpoint != "" {
-		// signature covers the host => sign for the host the browser fetches from
 		public = s3.NewFromConfig(awsCfg, func(o *s3.Options) {
 			o.BaseEndpoint = aws.String(cfg.PublicEndpoint)
 			o.UsePathStyle = cfg.PathStyle
@@ -98,7 +95,7 @@ func (b *Bucket) Copy(ctx context.Context, from, to string) error {
 }
 
 func (b *Bucket) Delete(ctx context.Context, keys []string) error {
-	for batch := range slices.Chunk(keys, 1000) { // DeleteObjects takes at most 1,000 keys
+	for batch := range slices.Chunk(keys, 1000) {
 		objects := make([]types.ObjectIdentifier, len(batch))
 		for i, key := range batch {
 			objects[i] = types.ObjectIdentifier{Key: aws.String(key)}

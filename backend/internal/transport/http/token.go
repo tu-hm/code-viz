@@ -15,18 +15,15 @@ import (
 	"github.com/tu-hm/code-viz/backend/internal/gen/api"
 )
 
-// Issuer is the embedding site whose signed-in users the API accepts: its backend signs a JWT that names the user (§8).
 type Issuer struct {
 	Name string
-	Keys map[string]ed25519.PublicKey // by kid
+	Keys map[string]ed25519.PublicKey
 }
 
 const audience = "viz"
 
-// subject is VARCHAR(255), less the "user:" prefix
 const maxSub = 250
 
-// bad token => 401, never anonymous: embedded user would fall back to proxy's shared ip: identity (§12)
 func authenticate(iss Issuer, now func() time.Time) api.StrictMiddlewareFunc {
 	return func(next api.StrictHandlerFunc, _ string) api.StrictHandlerFunc {
 		return func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {

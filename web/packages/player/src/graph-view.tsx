@@ -19,12 +19,11 @@ import {
 import { cellValue, type GraphMarks } from './marks.ts'
 import type { Look } from './state-layout.ts'
 
-const maxNodes = 200 // §19.4.5: above this, the 2-hop neighbourhood of the current node
+const maxNodes = 200
 const field = 'h-8 rounded-lg border border-input bg-background px-2 font-mono text-base sm:text-sm'
 
 export type LayoutGraph = (request: GraphRequest) => Promise<GraphLayout>
 
-// what an unvisited node holds: the sparse default, else -1, else an INF-sized value, else 0
 function unvisited(o: HeapObject, look: Look) {
   if (o.sparse) return cellText(o.sparse.default, look.format)
   const values = (o.items ?? []).map((v) => cellText(v, look.format))
@@ -52,7 +51,6 @@ function neighbourhood(edges: Edge[], center: number) {
   return [...near].sort((a, b) => a - b)
 }
 
-// a straight edge through another node's box => curved, so it can't read as two edges
 function crosses(a: Point, b: Point, nodes: Point[]) {
   const [dx, dy] = [b.x - a.x, b.y - a.y]
   const length = dx * dx + dy * dy
@@ -64,7 +62,6 @@ function crosses(a: Point, b: Point, nodes: Point[]) {
   })
 }
 
-// elkjs's positions, y flipped: sigma's y axis points up
 function graphOf(layout: GraphLayout): CanvasGraph {
   const graph: CanvasGraph = new Graph({ type: layout.undirected ? 'undirected' : 'directed' })
   const centres = Object.entries(layout.nodes).map(([n, p]): [string, Point] => [
@@ -83,7 +80,6 @@ function graphOf(layout: GraphLayout): CanvasGraph {
 
 type Drawn = { graph: CanvasGraph; canvas: Canvas | null }
 
-// module level: React Compiler can't build import() inside a component
 function loadCanvas() {
   return import('./graph-canvas.ts')
 }

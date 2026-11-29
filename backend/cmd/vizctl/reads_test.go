@@ -108,7 +108,6 @@ func readsOnLine(t *testing.T, dir, text string) []string {
 	return slices.Sorted(maps.Keys(read))
 }
 
-// cellNames names each object by the variable that holds it, and a row by its sequence's name and index.
 func cellNames(stack []string, frames map[string]trace.Frame, heap map[string]trace.HeapObject) map[string]string {
 	names := map[string]string{}
 	var queue []string

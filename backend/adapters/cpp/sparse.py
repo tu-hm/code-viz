@@ -6,10 +6,10 @@ from loads import reads, recorded_loads
 from protocol import send
 from values import INT_FORMATS, number, unpack_format
 
-MAX_CELLS = 10000  # non-default cells per sparse sequence; more => window only (§19.9.1)
+MAX_CELLS = 10000
 BLOCK = 4096
 CHUNK = 64
-shown = {}  # key => sparse sequence as the core holds it after the last step message
+shown = {}
 
 
 def send_step(msg):
@@ -31,7 +31,6 @@ def wire_object(key, obj, now):
         return out
     if "sparse" not in obj and "patch" not in obj:
         return obj
-    # a return step reuses its frame's objects from an earlier step
     if key in shown:
         now[key] = shown[key]
         return {"kind": "sequence", "type": obj["type"], "length": obj["length"], "patch": {}}
@@ -52,7 +51,6 @@ def sparse(obj, prev):
         for i in dirty:
             old, new = struct.unpack_from(pattern, prev["raw"], i * size)[0], struct.unpack_from(pattern, raw, i * size)[0]
             count += (new != default) - (old != default)
-        # pick the default again once per crossing: Counter over 200k ints takes 5 ms
         if count > min(MAX_CELLS, length // 2) >= prev["count"]:
             default, count = most_common(raw, size)
     else:
@@ -63,7 +61,6 @@ def sparse(obj, prev):
     else:
         shows = window(span, length, WINDOW) if whole else (first, len(raw) // size)
     state = {"head": head, "raw": raw, "default": default, "count": count, "window": shows}
-    # cells numbered from the array's start; raw holds them from first
     lo, hi = (first, first + len(raw) // size) if shows is None else (shows[0], shows[0] + shows[1])
 
     def cell(i):
@@ -94,7 +91,6 @@ def changed_cells(old, new, size):
     n = len(new)
     blocks = [b for b in range(0, n, BLOCK) if old[b:b + BLOCK] != new[b:b + BLOCK]]
     if 2 * len(blocks) * BLOCK > n:
-        # most blocks dirty (sort, fill): one unpack beats slicing every chunk, 22 ms => 6 ms at 200k ints (S6)
         fmt = "=%d%s" % (n // size, INT_FORMATS[size])
         return [i for i, (x, y) in enumerate(zip(struct.unpack(fmt, old), struct.unpack(fmt, new))) if x != y]
     out = []

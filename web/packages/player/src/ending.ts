@@ -12,7 +12,6 @@ export type Ending = { crash: Crash | null; stop: Stop | null }
 const scalars = new Set(['int', 'float', 'bool', 'char', 'str'])
 const stopValues = 3
 
-// the error that ended the program: only its unwinding (exception, return, exit steps) follows it
 function raisedAt(steps: Step[]) {
   let at: number | null = null
   for (let k = steps.length - 1; k >= 0; k--) {

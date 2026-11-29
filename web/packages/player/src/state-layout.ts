@@ -25,7 +25,6 @@ export type CardView = {
   matrix: Matrix | null
   container: Container | null
   graph: { kind: GraphKind; shape: GraphShape } | null
-  // offered as a chip until the student picks any view for this variable
   suggest: GraphKind | null
   view: ViewAs
   reads: Reads
@@ -39,7 +38,6 @@ export type Look = {
   changed: StepState['changed']['cells']
   highlight: boolean
   addresses: boolean
-  // the value of a variable named INF or inf in scope, drawn as ∞ (§19.4.6)
   inf: string | null
 }
 

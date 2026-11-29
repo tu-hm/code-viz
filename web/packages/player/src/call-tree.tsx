@@ -15,7 +15,7 @@ type CallsPanelProps = {
   onGo: (step: number) => void
 }
 
-const shownFrames = 20 // §19.4.4
+const shownFrames = 20
 const keptFrames = 10
 
 function args(node: CallNode, languageId: string, named: boolean) {

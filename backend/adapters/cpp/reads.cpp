@@ -1,7 +1,5 @@
 #include <cstddef>
 
-// main.cpp is built with -fsanitize=kernel-address and every check as a call => each load lands here; trace.py reads the buffer at each step (§19.9.2)
-// built once in the image without the sanitizer, or each hook would call itself
 extern "C" {
 unsigned long viz_reads_count;
 const void *viz_reads[4096];

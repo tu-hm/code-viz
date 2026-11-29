@@ -6,7 +6,7 @@ import type { HeapObject, Value } from './gen/trace.ts'
 import { cellValue, type CardMarks } from './marks.ts'
 import type { Look } from './state-layout.ts'
 
-export const bigArray = 64 // §19.4.2: longer arrays get the window
+export const bigArray = 64
 const windowSize = 16
 const shownNonDefault = 200
 const minimapBuckets = 200

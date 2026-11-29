@@ -23,7 +23,6 @@ import (
 	"github.com/tu-hm/code-viz/backend/schema"
 )
 
-// §11 defaults
 const (
 	maxSource = 64 << 10
 	maxStdin  = 64 << 10
