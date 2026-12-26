@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.27.1
 
-FROM --platform=$BUILDPLATFORM golang:1.27.4-trixie@sha256:430985542100b871e108ccc00e8dcc5eef08ca14ee5825e98ebf563d8ffec4ee AS build
+FROM --platform=$BUILDPLATFORM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS build
 ARG TARGETOS TARGETARCH
 WORKDIR /src
 # Deps layer: cached until go.mod/go.sum change.
@@ -37,7 +37,7 @@ COPY --from=build /out/vizd /usr/local/bin/vizd
 ENTRYPOINT ["/usr/local/bin/vizd"]
 CMD ["--role=worker"]
 
-FROM golang:1.27.4-trixie@sha256:430985542100b871e108ccc00e8dcc5eef08ca14ee5825e98ebf563d8ffec4ee AS nsjail-test
+FROM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS nsjail-test
 RUN apt-get update && apt-get install -y --no-install-recommends libprotobuf32t64 libnl-route-3-200 \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=nsjail /nsjail/nsjail /usr/local/bin/nsjail
